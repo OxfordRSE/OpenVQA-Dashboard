@@ -16,5 +16,6 @@ Suggests:
     pkgload,
     styler,
     testthat (>= 3.0.0),
+    watcher,
     withr
 Config/testthat/edition: 3

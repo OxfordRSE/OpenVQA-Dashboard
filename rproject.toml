@@ -25,4 +25,5 @@ dependencies = [
     "lintr",
     "pkgload",
     "brand.yml",
+    "watcher",
 ]

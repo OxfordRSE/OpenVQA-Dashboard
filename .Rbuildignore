@@ -13,3 +13,4 @@
 ^\.github$
 ^\.pre-commit-config\.yaml$
 ^\.lintr$
+^app\.R$

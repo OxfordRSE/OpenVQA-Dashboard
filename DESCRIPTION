@@ -11,6 +11,7 @@ Imports:
     config,
     golem,
     processx,
+    shiny,
 Suggests:
     lintr,
     pkgload,

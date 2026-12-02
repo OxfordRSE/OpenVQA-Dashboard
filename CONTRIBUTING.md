@@ -6,7 +6,7 @@ From the repository root, run `rv sync` and create `config.yaml` from
 `config-template.yaml` if it does not already exist. Configure your local paths
 and theme using the [configuration guide](inst/configuration.md).
 
-Launch with `Rscript dev/run_dev.R`, or use `source("dev/run_dev.R")` from an R
+Launch development with `Rscript dev/run_dev.R` (selects the development profile), or use `source("dev/run_dev.R")` from an R
 console in the repository root. The script sources the application directly;
 package installation and documentation generation are not required for this
 development workflow.
@@ -24,7 +24,8 @@ for normal previews and preserve the user's `config.yaml`.
 | `R/app_config.R` | Configuration loading, merging and validation |
 | `R/local_projects.R` | Read-only backend checks, discovery and selection validation |
 | `R/run_app.R` | Exported application launcher |
-| `dev/run_dev.R` | Source development entry point |
+| `dev/run_dev.R` | Development profile and source-package entry point |
+| `run_prod.R` | Production profile and installed-package entry point |
 | `tests/testthat/` | Automated tests and temporary fixtures |
 | `rproject.toml`, `rv.lock` | Dependencies managed by rv |
 | `DESCRIPTION`, `NAMESPACE`, `man/` | R package metadata and help |

@@ -22,12 +22,33 @@ Set `openvqa_dir` to your separately installed OpenVQA checkout and `projects_di
 to your project collection. Select your colourway with `theme_file`. Relative
 paths resolve against the configuration file's directory.
 
-Copy the template only once. For later launches, keep your existing `config.yaml`
-and run `Rscript dev/run_dev.R`. If you configured a named profile, select it:
+Copy the template only once. For later development launches, keep your existing
+`config.yaml` and run:
 
 ```sh
-R_CONFIG_ACTIVE=development Rscript dev/run_dev.R
+Rscript dev/run_dev.R
 ```
+
+The script selects the `development` profile automatically. For production, launch
+an installed dashboard package using the `production` profile:
+
+```sh
+Rscript run_prod.R
+```
+
+The production launcher disables autoreload and automatic browser opening. It expects
+`openvqadashboard` to be installed in the active R library and a configured production
+profile in `config.yaml`; it does not use `pkgload` or the development entry point.
+The package currently needs a maintainer role and email in `DESCRIPTION` before R
+will install it; complete that metadata before using the production launcher.
+
+The development profile enables `shiny: {autoreload: true}`. Saving R, HTML, JS or CSS
+files automatically reloads browser sessions, including updated code in `R/`, while
+the R process stays running. The development entry point uses `pkgload` to reload
+package namespaces and Shiny uses `watcher` for event-driven file notifications.
+Reloading resets selections and cancels session-owned
+validation runs. Other profiles default to autoreload off. This applies to the source
+launcher above; restart once after changing this setting.
 
 Open the URL printed by Shiny, normally `http://127.0.0.1:8000`. Stop the server with Ctrl+C.
 

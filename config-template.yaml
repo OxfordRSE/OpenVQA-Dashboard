@@ -1,5 +1,6 @@
 # Copy this file to config.yaml and edit your installation paths.
-# Profiles inherit from default; select one with R_CONFIG_ACTIVE.
+# Profiles inherit from default. Launchers select development or production automatically.
+# Other launch methods can select a profile with R_CONFIG_ACTIVE.
 default:
   # Relative paths resolve from this settings file's directory.
   openvqa_dir: null

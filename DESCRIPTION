@@ -10,7 +10,7 @@ Imports:
     bslib,
     config,
     golem,
-    shiny
+    processx,
 Suggests:
     lintr,
     pkgload,

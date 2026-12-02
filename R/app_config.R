@@ -36,6 +36,10 @@ read_app_config <- function(config_file = "config.yaml", options = list()) {
       options$port != floor(options$port))) {
     stop("Shiny port must be an integer from 1 to 65535, or null.", call. = FALSE)
   }
+  if (!is.logical(options$autoreload) || length(options$autoreload) != 1L ||
+    is.na(options$autoreload)) {
+    stop("Shiny autoreload must be true or false.", call. = FALSE)
+  }
   # Anchor paths to the selected file so launching from another directory is predictable.
   config_dir <- dirname(normalizePath(config_file, winslash = "/", mustWork = TRUE))
   for (field in c("openvqa_dir", "projects_dir", "theme_file")) {

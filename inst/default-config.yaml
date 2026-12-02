@@ -2,5 +2,6 @@
 default:
   theme_file: null # Disables all themes
   shiny:
+    autoreload: false
     host: "127.0.0.1"
     port: 8000

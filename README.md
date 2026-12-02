@@ -29,18 +29,16 @@ Copy the template only once. For later development launches, keep your existing
 Rscript dev/run_dev.R
 ```
 
-The script selects the `development` profile automatically. For production, launch
-an installed dashboard package using the `production` profile:
+The script selects the `development` profile automatically. To launch the checkout
+with the `production` profile:
 
 ```sh
 Rscript run_prod.R
 ```
 
-The production launcher disables autoreload and automatic browser opening. It expects
-`openvqadashboard` to be installed in the active R library and a configured production
-profile in `config.yaml`; it does not use `pkgload` or the development entry point.
-The package currently needs a maintainer role and email in `DESCRIPTION` before R
-will install it; complete that metadata before using the production launcher.
+Both launchers load the checked-out package with `pkgload`; installation is not required.
+Run them from the repository root after `rv sync` and configure `config.yaml`.
+The production launcher disables autoreload and automatic browser opening.
 
 The development profile enables `shiny: {autoreload: true}`. Saving R, HTML, JS or CSS
 files automatically reloads browser sessions, including updated code in `R/`, while

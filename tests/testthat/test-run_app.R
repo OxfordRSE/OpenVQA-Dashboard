@@ -72,12 +72,15 @@ testthat::test_that("development launcher chooses its profile and restores calle
   testthat::expect_true(getOption("golem.app.prod"))
 })
 
-testthat::test_that("production launcher uses the installed-package path without autoreload", {
+testthat::test_that("production launcher loads source code without autoreload", {
   launcher <- normalizePath(testthat::test_path("..", "..", "run_prod.R"), mustWork = FALSE)
   testthat::skip_if_not(file.exists(launcher), "Source-only production launcher")
   withr::local_envvar(R_CONFIG_ACTIVE = "development")
   withr::local_options(list(shiny.autoreload = TRUE, golem.app.prod = FALSE))
   called <- new.env(parent = emptyenv())
+  testthat::local_mocked_bindings(load_all = function(path, quiet, attach) {
+    called$load <- list(path = path, quiet = quiet, attach = attach)
+  }, .package = "pkgload")
   testthat::local_mocked_bindings(run_app = function(options) {
     called$profile <- Sys.getenv("R_CONFIG_ACTIVE")
     called$autoreload <- getOption("shiny.autoreload")
@@ -86,6 +89,7 @@ testthat::test_that("production launcher uses the installed-package path without
     NULL
   }, .package = "openvqadashboard")
   utils::capture.output(source(launcher, local = new.env()))
+  testthat::expect_equal(called$load, list(path = ".", quiet = TRUE, attach = FALSE))
   testthat::expect_equal(called$profile, "production")
   testthat::expect_false(called$autoreload)
   testthat::expect_true(called$production)

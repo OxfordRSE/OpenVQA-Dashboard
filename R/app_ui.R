@@ -271,10 +271,16 @@ project_cards <- function(projects) {
               class = "h5 text-reset text-break p-3 pb-5 mb-0"
             ),
             shiny::tags$span(
-              assessments,
+              shiny::tags$span(assessments),
+              shiny::tags$span(
+                class = "d-inline-flex gap-2",
+                shiny::uiOutput(paste0(id, "_validation"), inline = TRUE),
+                validation_indicator("unavailable", show_label = FALSE, operation = "Analysis")
+              ),
               class = paste(
                 "project-card-meta bg-secondary-subtle text-secondary-emphasis",
-                "position-absolute bottom-0 start-0 fw-normal w-100 px-3 py-1 small"
+                "position-absolute bottom-0 start-0 fw-normal w-100 px-3 py-1 small",
+                "d-flex justify-content-between align-items-center"
               )
             )
           ),
@@ -283,7 +289,8 @@ project_cards <- function(projects) {
             "list-group-item list-group-item-action d-flex flex-column p-0 text-start",
             "focus-ring focus-ring-primary"
           ),
-          `aria-label` = paste("Select project", project$name, "with", assessments)
+          `aria-label` = paste("Select project", project$name, "with", assessments),
+          `aria-describedby` = paste0(id, "_validation")
         )
       )
     )

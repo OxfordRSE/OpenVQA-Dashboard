@@ -212,6 +212,26 @@ app_server <- function(input, output, session) {
       validation_status(entry$report, expected_assessments())
     }
   })
+  shiny::observe({
+    lapply(names(catalogue()$projects), function(id) {
+      output[[paste0(id, "_validation")]] <- shiny::renderUI({
+        entry <- stored_reports()[[id]]
+        project <- catalogue()$projects[[id]]
+        run <- active_validation()
+        status <- if (!is.null(run) && identical(run$source, project$path)) {
+          "running"
+        } else if (!is.null(entry$error)) {
+          "execution_error"
+        } else {
+          validation_status(
+            entry$report,
+            vapply(project$assessments, function(item) item$name, character(1))
+          )
+        }
+        validation_indicator(status, show_label = FALSE)
+      })
+    })
+  })
   output$project_collection_notice <- shiny::renderUI({
     if (catalogue()$status != "ok") shiny::p(catalogue()$message, role = "status")
   })

@@ -246,3 +246,6 @@ excluded and other immediate subdirectories are assessed, including those withou
 
 The Activity tab shows validation progress and captured stdout/stderr under Console output.
 Use it to diagnose backend execution or report errors.
+
+Project cards show validation and reserved analysis status dots with accessible labels
+and tooltips. Analysis remains unavailable; a spinner identifies running validation.

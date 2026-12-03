@@ -125,3 +125,10 @@ testthat::test_that("validation diagnostics are explicit and check rows carry se
     fixed = TRUE
   )
 })
+
+testthat::test_that("project cards expose validation status and reserved analysis status", {
+  html <- as.character(project_cards(discover_projects(local_project_collection())$projects))
+  testthat::expect_match(html, 'id="project_1_validation"', fixed = TRUE)
+  testthat::expect_match(html, 'aria-describedby="project_1_validation"', fixed = TRUE)
+  testthat::expect_match(html, "Analysis: Not available", fixed = TRUE)
+})

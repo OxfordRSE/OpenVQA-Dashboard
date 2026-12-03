@@ -80,6 +80,7 @@ testthat::test_that("assessment updates preserve overview evidence and survive a
   shiny::testServer(app_server, {
     shiny::shinyOptions(golem_options = list(openvqa_dir = backend_path, projects_dir = root))
     session$flushReact()
+    testthat::expect_match(output$project_1_validation$html, "Invalid data", fixed = TRUE)
     session$setInputs(project_1 = 1)
     testthat::expect_identical(current_report()$report$validation$assessments[[2]], saved$second)
     testthat::expect_match(output$validation_results$html, "second", fixed = TRUE)

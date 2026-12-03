@@ -207,17 +207,11 @@ one assessment leaves every other assessment's stored evidence untouched. The sa
 file keeps the latest attempt per assessment, including failed attempts, rather than
 a full history or separate last success.
 
-Overview shows assessment statuses and completion times. Project cards show validation
-and analysis dots with accessible labels/tooltips; analysis remains unavailable.
-A spinner indicates validation in progress. The Validation tab shows grouped checks
-and a JSON download; Validate/Cancel controls are inside this tab. Activity shows session
-logs. Analysis, Results and Figures have one-line placeholders for future analysis runs,
-CSV/Excel outputs, and interactive Plotly figures/downloads. The header's Project settings
-button opens a placeholder for editing project params.yaml; no settings are read or saved.
-Warnings/errors are listed explicitly, with coloured check rows and text labels.
-Successful reports whose top-level CSV names/bytes changed show **Inputs changed**.
-Settings, validator-code and runtime freshness remain unchecked.
-Reload or reopen a project to pick up external report changes; there is no live watcher.
+Overview shows assessment statuses and completion times. The Validation tab contains
+Validate/Cancel controls, grouped checks and a JSON download. Project assessment sections
+collapse; selected assessments display directly. Warnings/errors are listed explicitly,
+with coloured check rows and text labels. Reload or reopen a project to pick up external
+report changes; there is no live watcher.
 
 Only this standard report filename is loaded; existing files such as `report.json`
 are not migrated or overwritten. Incompatible saved reports can be regenerated with
@@ -225,36 +219,6 @@ whole-project validation. Unrelated/corrupt JSON and report symlinks are refused
 Abruptly terminating R may leave pending JSON or a lock; confirm its writer has ended
 before removing it. Source project scanning follows the backend's rules: `raw/` is
 excluded and other immediate subdirectories are assessed, including those without inputs.
-
-## Data transfers
-
-The Inputs tab lists only the selected assessment's `inputs/` directory. Project views
-require an assessment selection first. Controls are on the left, with clickable files
-and a read-only preview on the right. CSV files up to 10 MB show column headers, the first
-ten rows and total record/column counts; other files can still be downloaded. Hovering
-shows filename and size. Expandable native HTML folders need no additional tree package.
-The tree shows up to 1,000 entries, labels links without traversing them, and resolves
-selected files again before previews/downloads. Downloads preserve original bytes.
-**Refresh file list**, beside the inputs heading, reloads the directory and evidence status.
-Select multiple entries in **Files to download** for a single `inputs.tar.gz` archive;
-single-file downloads remain unchanged. Preview clicks do not change this selection.
-
-Choose an assessment before staging CSVs from a project view. Uploads only target its
-top-level `inputs/` directory, using a simple filename with a lowercase `.csv` extension.
-Staging checks CSV syntax, consistent row lengths and unique non-empty column names.
-The multi-file chooser shows staged filenames, row/column counts and whether existing
-files will be replaced below Browse. Duplicate filenames reject the selection.
-**Apply uploads** explicitly publishes the reviewed bytes. Format checks are
-not scientific validation; run OpenVQA after applying. Input-byte change indicators use
-B1's CSV manifest without rewriting saved outcomes.
-
-Apply is blocked during validation and checks all selected targets for changes since
-staging before saving. Files publish individually: if a later save fails, already-saved
-files are reported and remaining files stay staged. A failed file retains its previous
-contents. Discard, scope changes and session end remove
-pending uploads; applying does not create an input backup. Download originals first
-if needed. Archive imports, directory uploads, scientific prevalidation and undo/history
-are not implemented. Shiny's existing upload-size limit applies.
 
 ## Troubleshooting
 
@@ -270,7 +234,7 @@ are not implemented. Shiny's existing upload-size limit applies.
   A project needs at least one immediate assessment with `inputs/`.
 - **Folders changed while browsing:** reload the browser to rescan. Restart the
   app after configuration changes.
-- **Validation execution/report error:** inspect stdout/stderr in Activity → Console output.
+- **Validation execution/report error:** check OpenVQA's dependency setup and the displayed compatibility message.
   Check OpenVQA's dependency setup and supported report version. A missing,
   malformed or incompatible report cannot establish success, even with exit 0.
 - **Port occupied:** stop the other server or set, for example,

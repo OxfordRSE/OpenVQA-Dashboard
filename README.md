@@ -3,9 +3,9 @@
 A Shiny interface for browsing local OpenVQA projects and assessments, built
 with bslib and a golem launcher. The R package is `openvqadashboard`.
 
-The current dashboard is read-only: it discovers projects and assessments and
-checks backend connectivity. Validation runs, analyses and result exploration
-are planned; they are not yet available from the interface.
+The dashboard discovers local projects and assessments and runs OpenVQA validation
+on source inputs and saves JSON reports in each project. Analysis and result
+exploration are planned.
 
 ## Run locally
 
@@ -56,3 +56,35 @@ Open the URL printed by Shiny, normally `http://127.0.0.1:8000`. Stop the server
   layout, installed-package usage and troubleshooting.
 - [Themes](themes/README.md): custom colourways and local branding.
 - [Contributing](CONTRIBUTING.md): development setup, tests, formatting and CI.
+
+## Validation
+
+Open a project and choose **Validate project**, or select an assessment and choose
+**Validate assessment**. OpenVQA runs asynchronously against the source project
+under **Project source**, using its own checkout's startup files and dependencies.
+B1 reporting with report version **0.1** is required (see its `docs/run-reports.md`).
+Reports are checked against `schema/run-report.schema.json` in the configured OpenVQA
+checkout; the dashboard does not bundle a schema. An accessible, compatible checkout
+is required to validate saved reports. Unsupported formats or unavailable schemas show
+an explanatory message and leave saved reports intact.
+
+Reports are saved as `<project>/validation-report.json` and loaded when browsing,
+including after restarting the dashboard. Project validation replaces that report;
+assessment validation uses `--update-report` to preserve every other assessment's
+checks, outcomes and timestamps. The file stores the latest attempt per assessment,
+not a full history. Other JSON files, including `report.json`, are left alone.
+
+**Cancel validation** immediately replaces the validation button while running.
+Only the pending JSON is staged beside the saved report; input data is never copied.
+Cancelling discards that pending report and restores the previous results on screen.
+Closing the session stops pending work and retains the saved report. A concurrent
+change to the saved file prevents replacement rather than losing another writer's work.
+
+The workspace contains Overview and Validation tabs. Project assessment sections collapse;
+selected assessments display directly. Warnings/errors are listed above the check tables,
+whose rows use distinct colours and text labels. Warnings remain non-blocking and skipped
+or unrun stages stay visible.
+
+Only one run executes per browser session. Abrupt termination may leave a pending
+JSON or lock file in the source project. Project validation follows OpenVQA's normal
+discovery rules: `raw/` is excluded and other immediate subdirectories are assessed.

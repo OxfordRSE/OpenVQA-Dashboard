@@ -17,12 +17,12 @@ testthat::test_that("server status and selection validation use configured catal
     testthat::expect_match(output$project_navigation$html, "earlier", fixed = TRUE)
     testthat::expect_match(output$project_navigation$html, "same", fixed = TRUE)
     testthat::expect_equal(output$assessment_title, "a_project")
-    testthat::expect_equal(output$assessment_status, "Select an assessment from the sidebar.")
+    testthat::expect_equal(output$assessment_status, "")
     session$setInputs(project_1_assessment = "assessment_2")
     testthat::expect_equal(selected_project()$name, "a_project")
     testthat::expect_equal(selected_assessment()$name, "same")
     testthat::expect_equal(output$assessment_title, "a_project - same")
-    testthat::expect_match(output$assessment_status, "Inputs directory found", fixed = TRUE)
+    testthat::expect_equal(output$assessment_status, "")
     testthat::expect_equal(output$selection_status, "Selected project: a_project")
     original_grid <- output$project_cards$html
     session$setInputs(project_2 = 1)
@@ -173,7 +173,7 @@ testthat::test_that("project overview clears an assessment without leaving its p
       testthat::expect_equal(selected_project(), project)
       testthat::expect_null(selected_assessment())
       testthat::expect_equal(output$assessment_title, "a_project")
-      testthat::expect_equal(output$assessment_status, "Select an assessment from the sidebar.")
+      testthat::expect_equal(output$assessment_status, "")
       # The browser reports NULL after the radio group is cleared.
       session$setInputs(project_1_assessment = NULL)
     }

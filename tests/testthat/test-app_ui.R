@@ -1,5 +1,20 @@
 testthat::test_that("the homepage uses a bslib sidebar with source and version information", {
   html <- as.character(app_ui(NULL))
+  for (tab in c("Overview", "Validation")) {
+    testthat::expect_match(html, paste0('data-value="', tab, '"'), fixed = TRUE)
+  }
+  testthat::expect_equal(lengths(regmatches(html, gregexpr('id="validation_controls"', html))), 1L)
+  ui <- app_ui(NULL)
+  panels <- htmltools::tagQuery(ui)$find(".tab-pane")$selectedTags()
+  panel <- function(value) {
+    shiny::tagList(Filter(function(tag) {
+      identical(tag$attribs[["data-value"]], value)
+    }, panels))
+  }
+  validation_controls <- htmltools::tagQuery(panel("Validation"))$
+    find("#validation_controls")$selectedTags()
+  testthat::expect_length(validation_controls, 1L)
+
   testthat::expect_match(html, "bslib-page-sidebar", fixed = TRUE)
   testthat::expect_match(html, "Project source", fixed = TRUE)
   testthat::expect_match(html, 'id="projects_source"', fixed = TRUE)
@@ -10,7 +25,6 @@ testthat::test_that("the homepage uses a bslib sidebar with source and version i
   testthat::expect_match(html, 'id="project_view"', fixed = TRUE)
   testthat::expect_match(html, 'data-value="assessments"', fixed = TRUE)
   testthat::expect_match(html, 'id="assessment_title"', fixed = TRUE)
-  testthat::expect_match(html, "bg-primary-subtle text-primary-emphasis", fixed = TRUE)
 })
 
 testthat::test_that("project cards use bslib layout and labelled buttons with catalogue IDs", {

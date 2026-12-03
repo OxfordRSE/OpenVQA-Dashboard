@@ -52,42 +52,38 @@ app_ui <- function(request, theme_file = NULL) {
         border-radius: inherit;
       }
     "))),
+    shiny::tags$div(
+      class = "d-flex align-items-center justify-content-between flex-wrap gap-3",
+      shiny::tags$h1(shiny::textOutput("assessment_title", inline = TRUE), class = "h3 mb-0")
+    ),
     # Hidden navigation needs fill roles on its containers to retain the full-height workspace.
     bslib::navset_hidden(
       id = "project_view",
       bslib::nav_panel(
         "Projects",
         value = "projects",
-        bslib::card(
-          bslib::card_header(
-            class = "bg-primary-subtle text-primary-emphasis",
-            shiny::tags$h2("Projects", class = "h5 mb-0")
-          ),
-          bslib::card_body(
-            fillable = FALSE,
-            shiny::tags$div(role = "status", shiny::textOutput("projects_status")),
-            shiny::tags$div(
-              role = "status", class = "text-body small mb-3",
-              shiny::textOutput("selection_status")
-            ),
-            shiny::uiOutput("project_cards")
-          )
-        )
+        shiny::uiOutput("project_collection_notice"),
+        shiny::uiOutput("project_cards")
       ),
       bslib::nav_panel(
         "Assessments",
         value = "assessments",
-        bslib::card(
-          bslib::card_header(
-            class = "bg-primary-subtle text-primary-emphasis",
-            shiny::tags$h2(shiny::textOutput("assessment_title", inline = TRUE),
-              class = "h5 mb-0 text-break"
-            )
+        bslib::navset_card_tab(
+          id = "workspace_view", selected = "Overview",
+          bslib::nav_panel("Overview", shiny::uiOutput("validation_overview")),
+          bslib::nav_panel(
+            "Validation",
+            shiny::tags$div(
+              class = "d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3",
+              shiny::uiOutput("validation_summary"),
+              shiny::tags$div(
+                class = "d-flex align-items-center flex-wrap gap-2",
+                shiny::uiOutput("validation_download"), shiny::uiOutput("validation_controls")
+              )
+            ),
+            shiny::uiOutput("validation_results")
           ),
-          bslib::card_body(
-            fillable = FALSE,
-            shiny::tags$div(role = "status", shiny::textOutput("assessment_status"))
-          )
+          footer = shiny::tags$div(role = "status", shiny::textOutput("assessment_status"))
         )
       )
     ) |>

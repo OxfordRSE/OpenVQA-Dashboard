@@ -14,3 +14,12 @@ finish_validation <- function(run) {
   testthat::expect_false(run$status == "running", info = paste(run$stdout, run$stderr))
   invisible(run)
 }
+
+finish_server_validation <- function(session, run) {
+  deadline <- Sys.time() + 15
+  while (run$status == "running" && Sys.time() < deadline) {
+    Sys.sleep(0.02)
+    session$elapse(300)
+  }
+  testthat::expect_false(run$status == "running", info = paste(run$stdout, run$stderr))
+}

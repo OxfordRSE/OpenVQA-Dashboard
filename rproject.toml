@@ -29,5 +29,6 @@ dependencies = [
     "processx",
     "jsonlite",
     "jsonvalidate",
+    "htmltools",
     "watcher",
 ]

@@ -350,3 +350,50 @@ validation_indicator <- function(status, show_label = TRUE, operation = "Validat
     shiny::tags$span(class = if (!show_label) "visually-hidden", label)
   )
 }
+
+#' Render expandable input folders and selectable files.
+#' @param nodes Nested nodes from data_inventory().
+#' @param ns Shiny module namespace.
+#' @param selected Selected opaque file ID.
+#' @return Escaped file/folder hierarchy, with symlinks labelled rather than traversed.
+#' @noRd
+data_tree_ui <- function(nodes, ns = identity, selected = NULL) {
+  shiny::tags$ul(class = "list-group list-unstyled gap-1 ps-3 mb-1", lapply(nodes, function(node) {
+    shiny::tags$li(
+      if (node$directory) {
+        shiny::tags$details(
+          open = if (node$name == "inputs") NA,
+          shiny::tags$summary(shiny::icon("folder", class = "me-2"), node$name, "/"),
+          data_tree_ui(node$children, ns, selected)
+        )
+      } else {
+        if (!is.null(node$id)) {
+          shiny::tags$button(
+            type = "button",
+            class = paste(
+              "list-group-item list-group-item-action rounded text-break",
+              if (identical(node$id, selected)) "active"
+            ),
+            `aria-pressed` = if (identical(node$id, selected)) "true" else "false",
+            title = paste(node$name, "·", node$size, "bytes · Click to preview"),
+            # Both values are JSON-escaped, server-owned IDs; filenames never become code.
+            onclick = sprintf(
+              paste0(
+                "this.closest('.shiny-html-output').querySelectorAll('button')",
+                ".forEach(function(b){",
+                "b.classList.remove('active');b.setAttribute('aria-pressed','false');});",
+                "this.classList.add('active');this.setAttribute('aria-pressed','true');",
+                "Shiny.setInputValue(%s, %s, {priority: 'event'})"
+              ),
+              jsonlite::toJSON(ns("file"), auto_unbox = TRUE),
+              jsonlite::toJSON(node$id, auto_unbox = TRUE)
+            ),
+            shiny::icon("file", class = "me-2"), node$name
+          )
+        } else {
+          shiny::tags$span(shiny::icon("link", class = "me-2"), node$name, " (link)")
+        }
+      }
+    )
+  }))
+}

@@ -21,6 +21,14 @@ app_ui <- function(request, theme_file = NULL) {
     .project-card-control:focus .project-card-meta {
       @extend .text-bg-primary;
     }
+    // Navigation link colours otherwise override the outline button's theme colours.
+    .project-scope-navigation .nav-link:not(.active) {
+      @extend .text-primary;
+    }
+    .project-scope-navigation .nav-link:not(.active):hover,
+    .project-scope-navigation .nav-link:not(.active):focus-visible {
+      @extend .text-bg-primary;
+    }
   ")
 
   bslib::page_sidebar(

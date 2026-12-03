@@ -288,3 +288,5 @@ Project settings opens a placeholder for the project's `params.yaml` editor.
 Analysis, Results and Figures tabs contain one-line hints for future analysis execution,
 CSV/Excel output browsing and interactive Plotly figures/downloads. These features are
 not implemented yet.
+
+Sidebar items use outlined buttons with theme-based hover and selected states.

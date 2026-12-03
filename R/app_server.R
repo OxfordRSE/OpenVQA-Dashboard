@@ -109,7 +109,7 @@ app_server <- function(input, output, session) {
               htmltools::tagQuery(navigation)$find("a")$
                 addClass(paste(
                 "btn btn-outline-primary border border-primary rounded",
-                "text-start mb-1"
+                "text-start fw-normal mb-1"
               ))$allTags()
             )
           )

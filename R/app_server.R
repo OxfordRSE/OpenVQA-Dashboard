@@ -209,7 +209,7 @@ app_server <- function(input, output, session) {
     if (!is.null(entry$error)) {
       "execution_error"
     } else {
-      validation_status(entry$report, expected_assessments())
+      validation_status(entry$report, expected_assessments(), selected_project()$path)
     }
   })
   shiny::observe({
@@ -225,7 +225,7 @@ app_server <- function(input, output, session) {
         } else {
           validation_status(
             entry$report,
-            vapply(project$assessments, function(item) item$name, character(1))
+            vapply(project$assessments, function(item) item$name, character(1)), project$path
           )
         }
         validation_indicator(status, show_label = FALSE)
@@ -331,7 +331,7 @@ app_server <- function(input, output, session) {
       ),
       if (!is.null(entry$error)) shiny::p(entry$error, class = "text-danger"),
       validation_report_ui(report, if (is.null(assessment)) NULL else assessment$name,
-        expected = expected_assessments()
+        expected = expected_assessments(), project_path = project$path
       )
     )
   })
@@ -352,7 +352,7 @@ app_server <- function(input, output, session) {
     }
     assessment <- selected_assessment()
     validation_report_ui(entry$report, if (is.null(assessment)) NULL else assessment$name,
-      expected = expected_assessments()
+      expected = expected_assessments(), project_path = selected_project()$path
     )
   })
   visible_validation <- shiny::reactive({

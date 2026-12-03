@@ -238,3 +238,36 @@ stage_input_uploads <- function(uploads, assessment) {
   complete <- TRUE
   staged
 }
+
+#' Compare saved input-byte evidence to current CSV files, including additions/removals.
+#' @param child Saved assessment report.
+#' @param assessment Current assessment directory.
+#' @return TRUE for detected changes, FALSE for matching bytes, NA when evidence is unavailable.
+#' @noRd
+validation_inputs_changed <- function(child, assessment) {
+  manifest <- child$validation$inputs
+  if (is.null(child) || !identical(manifest$algorithm, "csv-md5-v1") ||
+    !isTRUE(manifest$stable)) {
+    return(NA)
+  }
+  tryCatch(
+    {
+      inputs <- readable_directory(file.path(assessment, "inputs"))
+      if (!path_in_collection(inputs, readable_directory(assessment))) {
+        return(NA)
+      }
+      files <- sort(list.files(inputs, pattern = "[.]csv$", full.names = TRUE),
+        method = "radix"
+      )
+      current <- vapply(files, input_file_hash, character(1))
+      names(current) <- if (length(files)) paste0("inputs/", basename(files)) else character()
+      stored <- vapply(manifest$files, function(file) file$hash, character(1))
+      names(stored) <- vapply(manifest$files, function(file) file$path, character(1))
+      !identical(
+        current[order(names(current), method = "radix")],
+        stored[order(names(stored), method = "radix")]
+      )
+    },
+    error = function(error) NA
+  )
+}

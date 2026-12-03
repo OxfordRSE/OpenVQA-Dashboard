@@ -332,9 +332,11 @@ cleanup_validation_run <- function(run) {
 #' Summarise stored outcomes without claiming freshness of current source files.
 #' @param report A checked run/collection, or NULL.
 #' @param assessments Expected assessment names, including any without saved evidence.
+#' @param project_path Optional source project directory for CSV-byte comparisons.
+#'   This does not fingerprint settings, validator code or runtime.
 #' @return One status key for the requested scope; warnings remain non-blocking.
 #' @noRd
-validation_status <- function(report, assessments = NULL) {
+validation_status <- function(report, assessments = NULL, project_path = NULL) {
   if (is.null(report)) {
     return("not_validated")
   }
@@ -354,12 +356,16 @@ validation_status <- function(report, assessments = NULL) {
     if (child$outcome != "success") {
       return(child$outcome)
     }
+    if (!is.null(project_path) && identical(basename(name), name) &&
+      isTRUE(validation_inputs_changed(child, file.path(project_path, name)))) {
+      return("changed")
+    }
     warning <- any(vapply(child$validation$stages, function(stage) {
       any(vapply(stage$checks, function(check) identical(check$severity, "warning"), logical(1)))
     }, logical(1)))
     if (warning) "warning" else "success"
   }, character(1))
-  for (status in c("execution_error", "invalid_data")) {
+  for (status in c("execution_error", "invalid_data", "changed")) {
     if (status %in% statuses) {
       return(status)
     }

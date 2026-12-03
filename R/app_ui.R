@@ -99,9 +99,10 @@ app_ui <- function(request, theme_file = NULL) {
 #' @param report A checked version-0.1 run report.
 #' @param assessment Optional assessment name; its report is displayed without an outer accordion.
 #' @param expected Expected assessment names, including any without saved evidence.
+#' @param project_path Optional source project path for input-byte change indicators.
 #' @return Escaped Shiny tags; no scientific conclusions are derived from log text.
 #' @noRd
-validation_report_ui <- function(report, assessment = NULL, expected = NULL) {
+validation_report_ui <- function(report, assessment = NULL, expected = NULL, project_path = NULL) {
   children <- validation_assessments(report)
   selected <- unique(c(
     expected,
@@ -138,7 +139,7 @@ validation_report_ui <- function(report, assessment = NULL, expected = NULL) {
         shiny::tags$span(
           class = "d-flex align-items-center gap-3 flex-wrap",
           shiny::tags$span(name),
-          validation_indicator(validation_status(report, name))
+          validation_indicator(validation_status(report, name, project_path))
         ),
         body,
         value = name
@@ -327,12 +328,14 @@ validation_indicator <- function(status, show_label = TRUE, operation = "Validat
     running = "Validating",
     partial = "Partly validated",
     unavailable = "Not available",
+    changed = "Inputs changed",
     "Not validated"
   )
   colour <- switch(status,
     success = "success",
     warning = "warning",
     partial = "warning",
+    changed = "warning",
     invalid_data = "danger",
     execution_error = "danger",
     running = "primary",

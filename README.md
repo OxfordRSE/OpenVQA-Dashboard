@@ -106,3 +106,8 @@ Click a CSV to preview its headers, first ten rows and total row/column counts. 
 are limited to 10 MB. Hovering shows the filename and size. Choose downloads independently
 of preview selection: one file downloads unchanged; several download as `inputs.tar.gz`,
 preserving paths relative to `inputs/`.
+
+Successful saved evidence shows **Inputs changed** when current top-level CSV names or
+bytes differ from the saved manifest, including additions and removals. Reopen a project
+or use Inputs → Refresh file list after external edits. Settings, validator code and
+runtime freshness are not checked. Saved outcomes are not rewritten by this comparison.

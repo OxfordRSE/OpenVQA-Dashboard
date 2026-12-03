@@ -114,3 +114,27 @@ testthat::test_that("multi-file staging rejects duplicate names and malformed se
   testthat::expect_error(stage_input_uploads(rbind(valid, valid), assessment), "distinct")
   testthat::expect_equal(readLines(file.path(assessment, "inputs", "source.csv")), "original bytes")
 })
+
+testthat::test_that("changed CSV bytes additions and removals invalidate passing evidence", {
+  project <- local_validation_project()
+  path <- file.path(project$path, "assessment", "inputs", "source.csv")
+  report <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "success.json"))
+  child <- report$validation$assessments[[1]]
+  child$validation$inputs$files <- list(list(
+    path = "inputs/source.csv",
+    hash = unname(tools::md5sum(path)), modified_at = NULL
+  ))
+  report$validation$assessments[[1]] <- child
+  testthat::expect_false(validation_inputs_changed(child, dirname(dirname(path))))
+  testthat::expect_equal(validation_status(report, "assessment", project$path), "success")
+  staged <- stage_input_upload(
+    local_csv_upload("source.csv", c("x", "1")),
+    file.path(project$path, "assessment")
+  )
+  withr::defer(unlink(staged$staged))
+  apply_input_upload(staged)
+  testthat::expect_true(validation_inputs_changed(child, dirname(dirname(path))))
+  testthat::expect_equal(validation_status(report, "assessment", project$path), "changed")
+  unlink(path)
+  testthat::expect_true(validation_inputs_changed(child, dirname(dirname(path))))
+})

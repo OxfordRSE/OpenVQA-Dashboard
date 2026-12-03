@@ -45,7 +45,8 @@ app_server <- function(input, output, session) {
       shiny::observeEvent(input[[paste0(id, "_assessment")]],
         {
           if (identical(selected_project_id(), id)) {
-            selected_assessment_id(input[[paste0(id, "_assessment")]])
+            value <- input[[paste0(id, "_assessment")]]
+            selected_assessment_id(if (identical(value, "overview")) NULL else value)
           }
         },
         ignoreNULL = FALSE
@@ -74,10 +75,8 @@ app_server <- function(input, output, session) {
   shiny::observeEvent(input$project_overview, {
     shiny::req(selected_project_id())
     selected_assessment_id(NULL)
-    # Clear the browser's radio selection as well as the server's assessment state.
-    shiny::updateRadioButtons(session, paste0(selected_project_id(), "_assessment"),
-      selected = character(0)
-    )
+    # Keep the highlighted navigation in sync with programmatic returns.
+    bslib::nav_select(paste0(selected_project_id(), "_assessment"), selected = "overview")
   })
   shiny::observe({
     bslib::nav_select("project_view",
@@ -93,20 +92,25 @@ app_server <- function(input, output, session) {
       tryCatch(
         {
           project <- selected_project()
+          navigation <- do.call(bslib::navset_pill_list, c(
+            list(bslib::nav_panel("Project overview", value = "overview"), "Assessments"),
+            lapply(names(project$assessments), function(id) {
+              bslib::nav_panel(project$assessments[[id]]$name, value = id)
+            }),
+            list(
+              id = paste0(selected_project_id(), "_assessment"),
+              selected = "overview", well = FALSE, widths = c(12, 12)
+            )
+          ))
           shiny::tagList(
             shiny::tags$h2(project$name, class = "h5 text-break"),
-            shiny::actionButton("project_overview", "Project overview",
-              class = "btn-outline-primary mb-3"
-            ),
             shiny::tags$div(
-              class = "text-break",
-              shiny::radioButtons(
-                paste0(selected_project_id(), "_assessment"), "Assessments",
-                choices = stats::setNames(names(project$assessments), vapply(
-                  project$assessments, function(assessment) assessment$name, character(1)
-                )),
-                selected = character(0)
-              )
+              class = "project-scope-navigation",
+              htmltools::tagQuery(navigation)$find("a")$
+                addClass(paste(
+                "btn btn-outline-primary border border-primary rounded",
+                "text-start mb-1"
+              ))$allTags()
             )
           )
         },

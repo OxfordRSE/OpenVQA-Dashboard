@@ -15,7 +15,10 @@ testthat::test_that("server status and selection validation use configured catal
     testthat::expect_null(selected_assessment())
     testthat::expect_match(output$project_navigation$html, "Back to projects", fixed = TRUE)
     testthat::expect_match(output$project_navigation$html, "earlier", fixed = TRUE)
+    testthat::expect_match(output$project_navigation$html, "nav-pills", fixed = TRUE)
+    testthat::expect_match(output$project_navigation$html, "btn-outline-primary", fixed = TRUE)
     testthat::expect_match(output$project_settings_control$html, "Project settings", fixed = TRUE)
+    testthat::expect_false(grepl('type="radio"', output$project_navigation$html, fixed = TRUE))
     testthat::expect_match(output$project_navigation$html, "same", fixed = TRUE)
     testthat::expect_equal(output$assessment_title, "a_project")
     testthat::expect_equal(output$assessment_status, "")
@@ -175,8 +178,8 @@ testthat::test_that("project overview clears an assessment without leaving its p
       testthat::expect_null(selected_assessment())
       testthat::expect_equal(output$assessment_title, "a_project")
       testthat::expect_equal(output$assessment_status, "")
-      # The browser reports NULL after the radio group is cleared.
-      session$setInputs(project_1_assessment = NULL)
+      # A cleared navigation value also returns to the overview.
+      session$setInputs(project_1_assessment = "overview")
     }
     session$setInputs(project_1_assessment = "assessment_2")
     testthat::expect_equal(output$assessment_title, "a_project - same")

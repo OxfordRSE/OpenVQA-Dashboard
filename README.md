@@ -94,3 +94,15 @@ Use it to diagnose backend execution or report errors.
 
 Project cards show validation and reserved analysis status dots with accessible labels
 and tooltips. Analysis remains unavailable; a spinner identifies running validation.
+
+## Inputs browser
+
+The Inputs tab shows one assessment's `inputs/` directory. Project views require an
+assessment selection first. Controls sit on the left, with an expandable file tree and
+read-only preview on the right. Links are labelled and never traversed; trees are limited
+to 1,000 entries. Refresh file list rescans the directory.
+
+Click a CSV to preview its headers, first ten rows and total row/column counts. Previews
+are limited to 10 MB. Hovering shows the filename and size. Choose downloads independently
+of preview selection: one file downloads unchanged; several download as `inputs.tar.gz`,
+preserving paths relative to `inputs/`.

@@ -406,4 +406,23 @@ app_server <- function(input, output, session) {
       writeBin(validation_report_bytes(path), file)
     }
   )
+  data_server("data",
+    scope = function() {
+      project <- resolve_catalogue_selection(catalogue(), selected_project_id())
+      assessment <- if (is.null(selected_assessment_id())) {
+        NULL
+      } else {
+        resolve_catalogue_selection(catalogue(), selected_project_id(), selected_assessment_id())
+      }
+      list(
+        project = project, assessment = assessment,
+        key = paste(selected_project_id(), selected_assessment_id(), sep = "_")
+      )
+    },
+    busy = shiny::reactive(!is.null(active_validation())),
+    refresh_validation = function() {
+      validation_refresh(shiny::isolate(validation_refresh()) + 1L)
+    }
+  )
+  invisible(list(project = selected_project, assessment = selected_assessment))
 }

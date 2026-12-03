@@ -71,6 +71,7 @@ app_ui <- function(request, theme_file = NULL) {
         bslib::navset_card_tab(
           id = "workspace_view", selected = "Overview",
           bslib::nav_panel("Overview", shiny::uiOutput("validation_overview")),
+          bslib::nav_panel("Inputs", shiny::uiOutput(shiny::NS("data")("browser"))),
           bslib::nav_panel(
             "Validation",
             shiny::tags$div(

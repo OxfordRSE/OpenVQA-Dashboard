@@ -10,6 +10,8 @@ Imports:
     bslib,
     config,
     golem,
+    jsonlite,
+    jsonvalidate,
     processx,
     shiny,
 Suggests:

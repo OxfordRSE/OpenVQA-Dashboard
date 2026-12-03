@@ -56,6 +56,17 @@ force_source = false
 dependencies = []
 
 [[packages]]
+name = "V8"
+version = "8.3.0"
+source = { repository = "https://packagemanager.posit.co/cran/latest" }
+force_source = false
+dependencies = [
+    { name = "Rcpp", requirement = "(>= 0.12.12)" },
+    { name = "jsonlite", requirement = "(>= 1.0)" },
+    { name = "curl", requirement = "(>= 1.0)" },
+]
+
+[[packages]]
 name = "attempt"
 version = "0.3.1"
 source = { repository = "https://packagemanager.posit.co/cran/latest" }
@@ -162,6 +173,13 @@ dependencies = [
 [[packages]]
 name = "crayon"
 version = "1.5.3"
+source = { repository = "https://packagemanager.posit.co/cran/latest" }
+force_source = false
+dependencies = []
+
+[[packages]]
+name = "curl"
+version = "8.2.0"
 source = { repository = "https://packagemanager.posit.co/cran/latest" }
 force_source = false
 dependencies = []
@@ -293,6 +311,16 @@ version = "2.0.0"
 source = { repository = "https://packagemanager.posit.co/cran/latest" }
 force_source = false
 dependencies = []
+
+[[packages]]
+name = "jsonvalidate"
+version = "1.5.0"
+source = { repository = "https://packagemanager.posit.co/cran/latest" }
+force_source = false
+dependencies = [
+    "R6",
+    "V8",
+]
 
 [[packages]]
 name = "knitr"

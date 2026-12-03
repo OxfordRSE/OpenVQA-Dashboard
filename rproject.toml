@@ -26,5 +26,7 @@ dependencies = [
     "pkgload",
     "brand.yml",
     "processx",
+    "jsonlite",
+    "jsonvalidate",
     "watcher",
 ]

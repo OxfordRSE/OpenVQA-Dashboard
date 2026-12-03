@@ -131,3 +131,110 @@ prepare_input_download <- function(inventory, ids, destination) {
   }
   destination
 }
+
+#' Check and stage a single CSV without touching existing input data.
+#' @param upload Shiny fileInput record.
+#' @param assessment Canonical selected assessment directory.
+#' @return Pending upload metadata; caller removes its staged file on discard/session end.
+#' @noRd
+stage_input_upload <- function(upload, assessment) {
+  name <- upload$name
+  if (!is.character(name) || length(name) != 1L || is.na(name) ||
+    !grepl("^[A-Za-z0-9][A-Za-z0-9_.-]*[.]csv$", name)) {
+    stop("Use a CSV filename with letters, numbers, dots, underscores or hyphens.", call. = FALSE)
+  }
+  inputs <- readable_directory(file.path(assessment, "inputs"))
+  if (!path_in_collection(inputs, readable_directory(assessment))) {
+    stop("Inputs directory is outside this assessment.", call. = FALSE)
+  }
+  destination <- file.path(inputs, name)
+  before <- input_file_hash(destination)
+  # Parsing checks format only; scientific checks remain in OpenVQA after Apply.
+  parsed <- withCallingHandlers(
+    utils::read.csv(
+      text = paste(readLines(upload$datapath, warn = FALSE), collapse = "\n"),
+      check.names = FALSE, stringsAsFactors = FALSE
+    ),
+    warning = function(warning) stop(conditionMessage(warning), call. = FALSE)
+  )
+  fields <- utils::count.fields(upload$datapath,
+    sep = ",", quote = "\"",
+    comment.char = "", blank.lines.skip = TRUE
+  )
+  fields <- fields[!is.na(fields)]
+  if (!ncol(parsed) || !length(fields) || any(fields != ncol(parsed)) ||
+    any(!nzchar(trimws(names(parsed)))) || anyDuplicated(names(parsed))) {
+    stop("CSV must have unique non-empty column names and consistent row lengths.", call. = FALSE)
+  }
+  staged <- tempfile("openvqa-upload-", fileext = ".csv")
+  if (!file.copy(upload$datapath, staged)) stop("Could not stage the upload.", call. = FALSE)
+  list(
+    name = name, staged = staged, destination = destination, inputs = inputs,
+    assessment = assessment, before = before, rows = nrow(parsed), columns = ncol(parsed)
+  )
+}
+
+#' Identify a regular input file without following a replacement symlink.
+#' @param path Input-file path.
+#' @return MD5 string, or NULL for an absent file. Stops on links, non-files or failed hashing.
+#' @noRd
+input_file_hash <- function(path) {
+  if (fs::is_link(path) || dir.exists(path) ||
+    (file.exists(path) && !file_test("-f", path))) {
+    stop("Input path is not a regular file.")
+  }
+  if (!file.exists(path)) {
+    return(NULL)
+  }
+  hash <- unname(tools::md5sum(path))
+  if (is.na(hash)) stop("Cannot read input file.", call. = FALSE)
+  hash
+}
+
+#' Publish a reviewed CSV while preserving the previous file on failure or concurrent edits.
+#' @param pending Metadata from stage_input_upload().
+#' @return Destination path. The caller must resolve the catalogue selection again before applying.
+#' @noRd
+apply_input_upload <- function(pending) {
+  if (!identical(readable_directory(pending$inputs), pending$inputs) ||
+    !identical(input_file_hash(pending$destination), pending$before)) {
+    stop("Inputs changed since this upload was staged. Stage it again.", call. = FALSE)
+  }
+  temporary <- tempfile(".upload-", tmpdir = pending$inputs, fileext = ".tmp")
+  on.exit(unlink(temporary), add = TRUE)
+  if (!file.copy(pending$staged, temporary)) stop("Could not prepare uploaded CSV.")
+  # Serialise dashboard replacements of this file, then recheck the reviewed original.
+  lock <- paste0(pending$destination, ".upload.lock")
+  if (!isTRUE(suppressWarnings(file.link(temporary, lock)))) stop("Input file is being updated.")
+  on.exit(unlink(lock), add = TRUE)
+  if (!identical(input_file_hash(pending$destination), pending$before)) {
+    stop("Input file changed before replacement.", call. = FALSE)
+  }
+  saved <- if (is.null(pending$before)) {
+    file.link(temporary, pending$destination)
+  } else {
+    file.rename(temporary, pending$destination)
+  }
+  if (!isTRUE(saved)) stop("Could not apply upload; the previous input was retained.")
+  pending$destination
+}
+
+#' Stage a selection of CSVs, removing all staged copies if any file is rejected.
+#' @param uploads Shiny fileInput data frame (one row per selected file).
+#' @param assessment Canonical selected assessment directory.
+#' @return List of metadata records from stage_input_upload().
+#' @noRd
+stage_input_uploads <- function(uploads, assessment) {
+  if (!is.data.frame(uploads) || !nrow(uploads) ||
+    anyDuplicated(tolower(uploads$name))) {
+    stop("Choose CSV files with distinct filenames.", call. = FALSE)
+  }
+  staged <- list()
+  complete <- FALSE
+  on.exit(if (!complete) unlink(vapply(staged, function(item) item$staged, character(1))))
+  for (row in seq_len(nrow(uploads))) {
+    staged[[row]] <- stage_input_upload(uploads[row, , drop = FALSE], assessment)
+  }
+  complete <- TRUE
+  staged
+}

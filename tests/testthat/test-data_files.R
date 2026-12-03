@@ -63,3 +63,54 @@ testthat::test_that("multi-file downloads preserve relative paths and original b
   testthat::expect_equal(readLines(file.path(extracted, "nested", "source.csv")), "second original")
   testthat::expect_error(prepare_input_download(tree, "../../outside", archive), "Select a file")
 })
+
+testthat::test_that("CSV uploads are staged and only explicit apply changes the input", {
+  project <- local_validation_project()
+  assessment <- file.path(project$path, "assessment")
+  original <- file.path(assessment, "inputs", "source.csv")
+  upload <- local_csv_upload("source.csv", c("x,y", "1,2"))
+  staged <- stage_input_upload(upload, assessment)
+  withr::defer(unlink(staged$staged))
+  testthat::expect_equal(staged$rows, 1L)
+  testthat::expect_equal(staged$columns, 2L)
+  testthat::expect_equal(readLines(original), "original bytes")
+  apply_input_upload(staged)
+  testthat::expect_equal(readLines(original), c("x,y", "1,2"))
+  testthat::expect_equal(list.files(dirname(original), all.files = TRUE, no.. = TRUE), "source.csv")
+  added <- stage_input_upload(local_csv_upload("additional.csv", c("x", "3")), assessment)
+  withr::defer(unlink(added$staged))
+  apply_input_upload(added)
+  testthat::expect_equal(readLines(added$destination), c("x", "3"))
+})
+
+testthat::test_that("invalid CSVs unsafe names and concurrent replacements preserve source data", {
+  project <- local_validation_project()
+  assessment <- file.path(project$path, "assessment")
+  original <- file.path(assessment, "inputs", "source.csv")
+  for (name in c("../escape.csv", "source.R", "UPPER.CSV")) {
+    testthat::expect_error(stage_input_upload(local_csv_upload(name, c("x", "1")), assessment))
+  }
+  for (lines in list(c("x,y", "1,2,3"), c("x,x", "1,2"), c(",y", "1,2"))) {
+    testthat::expect_error(stage_input_upload(local_csv_upload("source.csv", lines), assessment))
+  }
+  staged <- stage_input_upload(local_csv_upload("source.csv", c("x", "1")), assessment)
+  withr::defer(unlink(staged$staged))
+  writeLines("changed outside dashboard", original)
+  testthat::expect_error(apply_input_upload(staged), "changed since")
+  testthat::expect_equal(readLines(original), "changed outside dashboard")
+  staged <- stage_input_upload(local_csv_upload("source.csv", c("x", "1")), assessment)
+  withr::defer(unlink(staged$staged))
+  writeLines("another writer", paste0(original, ".upload.lock"))
+  testthat::expect_error(apply_input_upload(staged), "being updated")
+  testthat::expect_equal(readLines(original), "changed outside dashboard")
+})
+
+testthat::test_that("multi-file staging rejects duplicate names and malformed selections", {
+  project <- local_validation_project()
+  assessment <- file.path(project$path, "assessment")
+  valid <- local_csv_upload("source.csv", c("x", "1"))
+  invalid <- local_csv_upload("invalid.csv", c("x,y", "1,2,3"))
+  testthat::expect_error(stage_input_uploads(rbind(valid, invalid), assessment))
+  testthat::expect_error(stage_input_uploads(rbind(valid, valid), assessment), "distinct")
+  testthat::expect_equal(readLines(file.path(assessment, "inputs", "source.csv")), "original bytes")
+})

@@ -23,3 +23,9 @@ finish_server_validation <- function(session, run) {
   }
   testthat::expect_false(run$status == "running", info = paste(run$stdout, run$stderr))
 }
+
+local_csv_upload <- function(name, lines, envir = parent.frame()) {
+  path <- withr::local_tempfile(fileext = ".csv", .local_envir = envir)
+  writeLines(lines, path)
+  data.frame(name = name, size = file.info(path)$size, type = "text/csv", datapath = path)
+}

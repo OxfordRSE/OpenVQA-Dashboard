@@ -290,3 +290,5 @@ CSV/Excel output browsing and interactive Plotly figures/downloads. These featur
 not implemented yet.
 
 Sidebar items use outlined buttons with theme-based hover and selected states.
+
+Project cards are capped at 220 pixels and wrap across rows.

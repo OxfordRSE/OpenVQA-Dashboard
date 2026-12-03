@@ -53,9 +53,9 @@ app_ui <- function(request, theme_file = NULL) {
         shiny::uiOutput("backend_status")
       )
     ),
-    # Keep square geometry; Bootstrap handles the action button's hover and focus.
+    # Cap cards even when bslib switches to full-width grid columns on mobile.
     shiny::tags$head(shiny::tags$style(shiny::HTML("
-      .project-card { aspect-ratio: 1 / 1; min-width: 0; min-height: 0; }
+      .project-card { aspect-ratio: 1 / 1; max-width: 220px; min-width: 0; min-height: 0; }
       .project-card-control {
         border-radius: inherit;
       }
@@ -319,7 +319,7 @@ project_cards <- function(projects) {
     )
   })
   do.call(bslib::layout_column_wrap, c(cards, list(
-    width = "220px", heights_equal = "row", fill = FALSE, fillable = FALSE,
+    width = "220px", fixed_width = TRUE, heights_equal = "row", fill = FALSE, fillable = FALSE,
     class = "project-grid"
   )))
 }

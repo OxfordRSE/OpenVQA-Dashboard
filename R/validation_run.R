@@ -130,3 +130,201 @@ read_validation_report <- function(path, project_path, backend) {
   }
   report
 }
+
+#' Validate source inputs asynchronously, staging only pending JSON beside the saved report.
+#' @param backend Backend checkout path.
+#' @param project Resolved catalogue project, rechecked by the caller.
+#' @param assessment Assessment name or NULL for the whole project.
+#' @return Session-owned run environment. Inputs are never copied. Existing JSON stays
+#'   available until a checked replacement is ready, including throughout cancellation.
+#' @noRd
+start_validation_run <- function(backend, project, assessment = NULL) {
+  status <- local_backend_status(backend)
+  if (status$status != "ok") stop(status$message, call. = FALSE)
+  validation_schema(backend)
+  run <- new.env(parent = emptyenv())
+  run$backend <- readable_directory(backend)
+  run$project <- project$name
+  run$source <- readable_directory(project$path)
+  run$assessment <- assessment
+  run$report_path <- validation_report_path(run$source)
+  run$previous_bytes <- validation_report_bytes(run$report_path)
+  run$previous_report <- tryCatch(read_validation_report(run$report_path, run$source, run$backend),
+    error = function(error) NULL
+  )
+  run$pending_path <- tempfile(".validation-report-", tmpdir = run$source, fileext = ".json")
+  ready <- FALSE
+  on.exit(if (!ready) cleanup_validation_run(run), add = TRUE)
+  run$update <- !is.null(assessment) && !is.null(run$previous_bytes)
+  if (run$update && is.null(run$previous_report)) {
+    stop("Saved report cannot be updated. Run project validation to replace it.", call. = FALSE)
+  }
+  if (!is.null(run$previous_bytes)) writeBin(run$previous_bytes, run$pending_path)
+  run$stdout <- run$stderr <- ""
+  run$report <- NULL
+  run$exit_status <- NULL
+  run$status <- "running"
+  run$message <- "Validating"
+  args <- c("validate.R", "--project-root", run$source, "--report", run$pending_path)
+  if (!is.null(assessment)) args <- c(args, "--assessment", assessment)
+  if (run$update) {
+    args <- c(args, "--update-report")
+  } else if (!is.null(run$previous_bytes)) {
+    args <- c(args, "--overwrite")
+  }
+  # Let the backend's startup files activate its own library, not the dashboard library.
+  env <- Sys.getenv()
+  env <- env[!names(env) %in% c(
+    "R_LIBS", "R_LIBS_USER", "R_LIBS_SITE", "R_PROFILE_USER", "R_ENVIRON_USER", "RV_CONFIG_FILE"
+  )]
+  run$process <- processx::process$new(
+    file.path(R.home("bin"), "Rscript"), args,
+    wd = run$backend, env = env, stdout = "|", stderr = "|", cleanup_tree = TRUE
+  )
+  ready <- TRUE
+  run
+}
+
+#' Check this invocation without assigning a project verdict to a stored collection.
+#' @param run Completed child process and its saved pre-run evidence.
+#' @return Checked pending report. Stops if the CLI left stale or inconsistent evidence.
+#' @noRd
+read_validation_result <- function(run) {
+  if (is.null(validation_report_bytes(run$pending_path))) {
+    stop("Validation report is missing.", call. = FALSE)
+  }
+  if (identical(validation_report_bytes(run$pending_path), run$previous_bytes)) {
+    stop("Validator did not produce a new report.", call. = FALSE)
+  }
+  report <- read_validation_report(run$pending_path, run$source, run$backend)
+  if (run$update) {
+    if (report$report_type != "collection") stop("Expected an updated assessment collection.")
+    children <- report$validation$assessments
+    selected <- Filter(function(child) identical(child$scope$assessment, run$assessment), children)
+    other <- function(items) {
+      Filter(function(child) {
+        !identical(child$scope$assessment, run$assessment)
+      }, items)
+    }
+    if (length(selected) != 1L || !identical(
+      other(children),
+      other(run$previous_report$validation$assessments)
+    )) {
+      stop("Assessment update changed other assessment reports.", call. = FALSE)
+    }
+    outcome <- selected[[1]]$outcome
+  } else {
+    if (report$report_type != "run" ||
+      !identical(report$scope$requested_assessment, run$assessment) ||
+      !identical(report$scope$type, if (is.null(run$assessment)) "project" else "assessment")) {
+      stop("Validation report does not match the requested run scope.", call. = FALSE)
+    }
+    outcome <- report$outcome
+  }
+  if (!identical(
+    run$exit_status,
+    c(success = 0L, invalid_data = 1L, execution_error = 2L)[[outcome]]
+  )) {
+    stop("Process exit status disagrees with the validation report.", call. = FALSE)
+  }
+  attr(report, "invocation_outcome") <- outcome
+  report
+}
+
+#' Publish checked JSON without replacing a concurrent writer's report.
+#' @param run Completed run with a pending JSON file in the source project.
+#' @return NULL invisibly; publication failures retain the previous saved report.
+#' @noRd
+publish_validation_report <- function(run) {
+  # Share OpenVQA's short publication lock so external CLI writers cannot race the rename.
+  marker <- tempfile(".validation-lock-", tmpdir = run$source)
+  lock <- paste0(run$report_path, ".lock")
+  on.exit(unlink(marker), add = TRUE)
+  writeLines(basename(run$pending_path), marker)
+  if (!isTRUE(suppressWarnings(file.link(marker, lock)))) stop("Saved report is locked.")
+  on.exit(unlink(lock), add = TRUE)
+  if (!identical(validation_report_bytes(run$report_path), run$previous_bytes)) {
+    stop("Saved report changed during validation; the newer report was retained.", call. = FALSE)
+  }
+  published <- if (is.null(run$previous_bytes)) {
+    file.link(run$pending_path, run$report_path)
+  } else {
+    file.rename(run$pending_path, run$report_path)
+  }
+  if (!isTRUE(published)) stop("Could not save the validation report.", call. = FALSE)
+  unlink(run$pending_path)
+  invisible(NULL)
+}
+
+#' Drain output and accept only a completed, checked report without blocking Shiny.
+#' @param run Session-owned run environment.
+#' @return The same run, with bounded log tails and final status when available.
+#' @noRd
+poll_validation_run <- function(run) {
+  if (run$status != "running") {
+    return(invisible(run))
+  }
+  tryCatch(
+    {
+      append_log <- function(old, new) {
+        log <- paste0(old, new)
+        substr(log, max(1L, nchar(log) - 100000L + 1L), nchar(log))
+      }
+      drain <- function() {
+        run$process$poll_io(0)
+        run$stdout <- append_log(run$stdout, run$process$read_output())
+        run$stderr <- append_log(run$stderr, run$process$read_error())
+      }
+      drain()
+      if (run$process$is_alive()) {
+        return(invisible(run))
+      }
+      drain()
+      run$exit_status <- run$process$get_exit_status()
+      report <- read_validation_result(run)
+      publish_validation_report(run)
+      run$status <- attr(report, "invocation_outcome")
+      attr(report, "invocation_outcome") <- NULL
+      run$report <- report
+      run$message <- switch(run$status,
+        success = "Validation complete",
+        invalid_data = "Invalid data",
+        execution_error = "Validation error"
+      )
+    },
+    error = function(error) {
+      if (run$process$is_alive()) run$process$kill_tree()
+      run$status <- "execution_error"
+      run$message <- conditionMessage(error)
+      unlink(run$pending_path)
+    }
+  )
+  invisible(run)
+}
+
+#' Cancel pending work while retaining source inputs and the previous saved JSON.
+#' @param run Run environment, or NULL. Safe to call repeatedly and at session end.
+#' @return NULL invisibly. Only pending JSON and its owned lock are removed.
+#' @noRd
+cleanup_validation_run <- function(run) {
+  if (is.null(run)) {
+    return(invisible(NULL))
+  }
+  if (!is.null(run$process) && run$process$is_alive()) {
+    run$process$kill_tree()
+    run$process$wait(timeout = 2000)
+    if (run$process$is_alive()) stop("Could not stop validation process.")
+  }
+  if (identical(run$status, "running")) {
+    run$status <- "cancelled"
+    run$message <- "Validation cancelled; previous report retained."
+    run$report <- run$previous_report
+  }
+  if (!is.null(run$pending_path)) {
+    unlink(run$pending_path)
+    # A forced stop can interrupt the backend's short publication critical section.
+    lock <- paste0(run$pending_path, ".lock")
+    if (file.exists(lock)) unlink(lock)
+  }
+  invisible(NULL)
+}

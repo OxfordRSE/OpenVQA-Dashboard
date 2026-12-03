@@ -73,3 +73,45 @@ testthat::test_that("unavailable or incompatible schemas block runs and retain r
     list.files(project$path, pattern = "^[.]validation-", all.files = TRUE), 0L
   )
 })
+
+testthat::test_that("the backend schema and dashboard scope checks are both enforced", {
+  backend <- local_validation_backend()
+  project <- local_validation_project()
+  path <- local_contract_report(project)
+  schema_path <- validation_schema(backend)
+  schema <- jsonlite::read_json(schema_path)
+  # A backend constraint must apply even when the report retains a supported version.
+  schema$definitions$commonReport$required <- c(
+    schema$definitions$commonReport$required, "new_backend_requirement"
+  )
+  schema$definitions$commonReport$properties$new_backend_requirement <- list(type = "string")
+  jsonlite::write_json(schema, schema_path, auto_unbox = TRUE, null = "null")
+  testthat::expect_error(
+    read_validation_report(path, project$path, backend),
+    "Report validation failed against the configured OpenVQA schema"
+  )
+  schema$definitions$commonReport$required <- utils::head(
+    schema$definitions$commonReport$required, -1
+  )
+  jsonlite::write_json(schema, schema_path, auto_unbox = TRUE, null = "null")
+  testthat::expect_error(read_validation_report(path, "/another/project", backend), "scope")
+})
+
+testthat::test_that("a schema update during execution cannot publish incompatible evidence", {
+  backend <- local_validation_backend()
+  project <- local_validation_project()
+  initial <- start_validation_run(backend, project)
+  withr::defer(cleanup_validation_run(initial))
+  finish_validation(initial)
+  before <- validation_report_bytes(initial$report_path)
+  run <- start_validation_run(backend, project)
+  withr::defer(cleanup_validation_run(run))
+  schema_path <- validation_schema(backend)
+  schema <- jsonlite::read_json(schema_path)
+  schema$definitions$commonReport$properties$report_version$const <- "0.2"
+  jsonlite::write_json(schema, schema_path, auto_unbox = TRUE, null = "null")
+  finish_validation(run)
+  testthat::expect_equal(run$status, "execution_error")
+  testthat::expect_match(run$message, "Unsupported OpenVQA schema")
+  testthat::expect_identical(validation_report_bytes(initial$report_path), before)
+})

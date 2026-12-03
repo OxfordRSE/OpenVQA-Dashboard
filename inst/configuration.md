@@ -1,8 +1,8 @@
 # Dashboard configuration
 
 Configure the dashboard's local settings, OpenVQA installation and project
-collection before launching. The dashboard currently browses projects and
-assessments without modifying their inputs or running scientific operations.
+collection before launching. The dashboard browses projects and assessments and
+runs validation on source inputs, saving JSON reports in each source project.
 
 ## Configuration files
 
@@ -171,8 +171,90 @@ Selections belong to the current browser session. The sidebar also shows the
 collection path, software versions and backend connectivity.
 
 An inputs directory being found does not mean that its data passed validation.
-The browser does not write to project data or run analyses. Scientific settings
-remain in OpenVQA's `params.yaml`.
+Scientific settings remain in OpenVQA's `params.yaml`; validation does not edit inputs.
+
+Use **Validate project** or select an assessment and use **Validate assessment**.
+The dashboard invokes `Rscript validate.R --project-root <source-project> --report
+<pending-json>`, adding `--assessment <name>` for a selected assessment. The process
+starts in `openvqa_dir`, clearing dashboard library/startup overrides so OpenVQA's
+own `.Rprofile` and dependencies apply. Install them separately. OpenVQA main
+supports the B1 version-0.1 contract documented in its `docs/run-reports.md`.
+
+OpenVQA owns the schema at `schema/run-report.schema.json` in that checkout. The dashboard
+explicitly supports report format `0.1`, independently of either application's release
+number. Before execution it checks the schema's run and collection version declarations;
+when reading reports it checks their version, validates against the backend schema, then
+checks project/assessment scope. The schema is checked again after execution before
+publication. Missing, malformed or unsupported schemas stop validation with an explanatory
+message. Existing JSON is retained; incompatibility never triggers an automatic rerun.
+Saved reports cannot be fully validated while the backend schema is unavailable. A newer
+schema may also reject older reports even when the dashboard recognises their version;
+use a compatible checkout or update the dashboard rather than editing the version field.
+
+The saved file is `<project>/validation-report.json`. With an existing report,
+selected-assessment runs use `--update-report`; whole-project runs use `--overwrite`.
+The original JSON is retained and only the pending JSON is staged in that same
+project directory. Inputs are used in place. After exit, the dashboard checks schema,
+version, scope, unchanged retained assessments and the invocation's exit status.
+It then publishes the checked report under OpenVQA's publication lock, refusing to
+replace a saved file that changed during the run.
+
+**Cancel validation** replaces the main validation action immediately. Cancellation
+or session end stops the child and discards pending JSON, leaving the previous saved
+report and its displayed results intact. No input snapshots or private project copies
+are made. Saved JSON survives browser sessions and dashboard restarts. A report from
+one assessment leaves every other assessment's stored evidence untouched. The saved
+file keeps the latest attempt per assessment, including failed attempts, rather than
+a full history or separate last success.
+
+Overview shows assessment statuses and completion times. Project cards show validation
+and analysis dots with accessible labels/tooltips; analysis remains unavailable.
+A spinner indicates validation in progress. The Validation tab shows grouped checks
+and a JSON download; Validate/Cancel controls are inside this tab. Activity shows session
+logs. Analysis, Results and Figures have one-line placeholders for future analysis runs,
+CSV/Excel outputs, and interactive Plotly figures/downloads. The header's Project settings
+button opens a placeholder for editing project params.yaml; no settings are read or saved.
+Warnings/errors are listed explicitly, with coloured check rows and text labels.
+Successful reports whose top-level CSV names/bytes changed show **Inputs changed**.
+Settings, validator-code and runtime freshness remain unchecked.
+Reload or reopen a project to pick up external report changes; there is no live watcher.
+
+Only this standard report filename is loaded; existing files such as `report.json`
+are not migrated or overwritten. Incompatible saved reports can be regenerated with
+whole-project validation. Unrelated/corrupt JSON and report symlinks are refused.
+Abruptly terminating R may leave pending JSON or a lock; confirm its writer has ended
+before removing it. Source project scanning follows the backend's rules: `raw/` is
+excluded and other immediate subdirectories are assessed, including those without inputs.
+
+## Data transfers
+
+The Inputs tab lists only the selected assessment's `inputs/` directory. Project views
+require an assessment selection first. Controls are on the left, with clickable files
+and a read-only preview on the right. CSV files up to 10 MB show column headers, the first
+ten rows and total record/column counts; other files can still be downloaded. Hovering
+shows filename and size. Expandable native HTML folders need no additional tree package.
+The tree shows up to 1,000 entries, labels links without traversing them, and resolves
+selected files again before previews/downloads. Downloads preserve original bytes.
+**Refresh file list**, beside the inputs heading, reloads the directory and evidence status.
+Select multiple entries in **Files to download** for a single `inputs.tar.gz` archive;
+single-file downloads remain unchanged. Preview clicks do not change this selection.
+
+Choose an assessment before staging CSVs from a project view. Uploads only target its
+top-level `inputs/` directory, using a simple filename with a lowercase `.csv` extension.
+Staging checks CSV syntax, consistent row lengths and unique non-empty column names.
+The multi-file chooser shows staged filenames, row/column counts and whether existing
+files will be replaced below Browse. Duplicate filenames reject the selection.
+**Apply uploads** explicitly publishes the reviewed bytes. Format checks are
+not scientific validation; run OpenVQA after applying. Input-byte change indicators use
+B1's CSV manifest without rewriting saved outcomes.
+
+Apply is blocked during validation and checks all selected targets for changes since
+staging before saving. Files publish individually: if a later save fails, already-saved
+files are reported and remaining files stay staged. A failed file retains its previous
+contents. Discard, scope changes and session end remove
+pending uploads; applying does not create an input backup. Download originals first
+if needed. Archive imports, directory uploads, scientific prevalidation and undo/history
+are not implemented. Shiny's existing upload-size limit applies.
 
 ## Troubleshooting
 
@@ -188,6 +270,9 @@ remain in OpenVQA's `params.yaml`.
   A project needs at least one immediate assessment with `inputs/`.
 - **Folders changed while browsing:** reload the browser to rescan. Restart the
   app after configuration changes.
+- **Validation execution/report error:** inspect stdout/stderr in Activity → Console output.
+  Check OpenVQA's dependency setup and supported report version. A missing,
+  malformed or incompatible report cannot establish success, even with exit 0.
 - **Port occupied:** stop the other server or set, for example,
   `shiny: {port: 8001}` in your user profile. An explicit null port requests
   Shiny's automatic port.

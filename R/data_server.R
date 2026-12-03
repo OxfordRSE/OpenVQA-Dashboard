@@ -3,7 +3,7 @@
 #' @param scope Function resolving current catalogue selections and collection root.
 #' @param busy Reactive function indicating an active validation process.
 #' @param refresh_validation Callback refreshing evidence status after edits or directory refresh.
-#' @return Module server result for an assessment-scoped read-only browser.
+#' @return Module server result. Pending uploads are removed on scope change/session end.
 #' @noRd
 data_server <- function(id, scope, busy, refresh_validation) {
   shiny::moduleServer(id, function(input, output, session) {
@@ -12,12 +12,20 @@ data_server <- function(id, scope, busy, refresh_validation) {
       list(project = NULL, assessment = NULL, key = NULL, error = conditionMessage(error))
     }))
     refresh <- shiny::reactiveVal(0L)
+    pending <- shiny::reactiveVal(NULL)
+    discard <- function() {
+      old <- shiny::isolate(pending())
+      if (!is.null(old)) unlink(vapply(old$files, function(item) item$staged, character(1)))
+      pending(NULL)
+    }
     shiny::observeEvent(selection(),
       {
+        discard()
         refresh(shiny::isolate(refresh()) + 1L)
       },
       ignoreNULL = FALSE
     )
+    session$onSessionEnded(discard)
     target <- function(state) {
       assessment <- state$assessment
       if (is.null(assessment)) {
@@ -52,6 +60,7 @@ data_server <- function(id, scope, busy, refresh_validation) {
       refresh(shiny::isolate(refresh()) + 1L)
       refresh_validation()
     })
+    shiny::observeEvent(input$assessment, discard())
     output$browser <- shiny::renderUI({
       state <- selection()
       if (!is.null(state$error)) {
@@ -72,7 +81,15 @@ data_server <- function(id, scope, busy, refresh_validation) {
             )
           },
           shiny::tags$h3("Download", class = "h6"),
-          shiny::uiOutput(ns("download_control"))
+          shiny::uiOutput(ns("download_control")),
+          shiny::tags$hr(),
+          shiny::tags$h3("Upload CSV inputs", class = "h6"),
+          # The staged list below replaces Shiny's filename textbox beside Browse.
+          htmltools::tagQuery(shiny::fileInput(ns("upload"), "Stage CSV files",
+            accept = ".csv", multiple = TRUE, buttonLabel = "Browse CSV files…"
+          ))$find(".input-group > .form-control")$remove()$reset()$
+            find(".btn-file")$removeClass("btn-default")$addClass("btn-primary rounded")$allTags(),
+          shiny::uiOutput(ns("upload_review"))
         ),
         shiny::tags$div(shiny::uiOutput(ns("files")), shiny::uiOutput(ns("preview"))),
         col_widths = c(4, 8)
@@ -169,5 +186,87 @@ data_server <- function(id, scope, busy, refresh_validation) {
       contentType = "application/octet-stream",
       content = function(file) prepare_input_download(inventory(), input$download_files, file)
     )
+    shiny::observeEvent(input$upload, {
+      discard()
+      tryCatch(
+        {
+          state <- scope()
+          shiny::req(state$project)
+          assessment <- target(state)
+          pending(list(
+            files = stage_input_uploads(input$upload, assessment),
+            scope = state$key, assessment = assessment
+          ))
+        },
+        error = function(error) {
+          shiny::showNotification(conditionMessage(error), type = "error", duration = NULL)
+        }
+      )
+    })
+    output$upload_review <- shiny::renderUI({
+      staged <- pending()
+      shiny::req(staged)
+      shiny::tagList(
+        shiny::tags$ul(class = "list-unstyled", lapply(staged$files, function(item) {
+          shiny::tags$li(
+            class = "mb-2",
+            shiny::tags$strong(item$name),
+            shiny::tags$div(
+              class = "small",
+              paste("Rows:", item$rows, "· Columns:", item$columns),
+              if (is.null(item$before)) " · New file" else " · Replaces the existing input file"
+            )
+          )
+        })),
+        shiny::tags$p("CSV format checked; run validation after applying.", class = "small"),
+        shiny::actionButton(ns("apply"), "Apply uploads", class = "btn-primary", disabled = busy()),
+        shiny::actionButton(ns("discard"), "Discard", class = "btn-primary")
+      )
+    })
+    shiny::observeEvent(input$discard, discard())
+    shiny::observeEvent(input$apply, {
+      tryCatch(
+        {
+          staged <- pending()
+          shiny::req(staged)
+          state <- scope()
+          if (busy()) stop("Wait for validation to finish or cancel it before applying an upload.")
+          if (!identical(state$key, staged$scope) ||
+            !identical(target(state), staged$assessment)) {
+            stop("Upload selection changed. Stage it again.")
+          }
+          # Reject known concurrent edits before changing any file in this selection.
+          for (item in staged$files) {
+            if (!identical(input_file_hash(item$destination), item$before)) {
+              stop("Inputs changed since these uploads were staged. Stage them again.")
+            }
+          }
+          saved <- character()
+          for (item in staged$files) {
+            tryCatch(apply_input_upload(item), error = function(error) {
+              prefix <- if (length(saved)) {
+                paste("Saved:", paste(saved, collapse = ", "), ". ")
+              } else {
+                ""
+              }
+              stop(prefix, item$name, ": ", conditionMessage(error), call. = FALSE)
+            })
+            saved <- c(saved, item$name)
+            unlink(item$staged)
+            staged$files <- staged$files[-1L]
+            pending(if (length(staged$files)) staged else NULL)
+            # Keep evidence and the file list current even if a later file cannot be saved.
+            refresh(shiny::isolate(refresh()) + 1L)
+            refresh_validation()
+          }
+          shiny::showNotification("CSV files saved. Run validation to check these inputs.",
+            duration = 6
+          )
+        },
+        error = function(error) {
+          shiny::showNotification(conditionMessage(error), type = "error", duration = NULL)
+        }
+      )
+    })
   })
 }

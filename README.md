@@ -111,3 +111,18 @@ Successful saved evidence shows **Inputs changed** when current top-level CSV na
 bytes differ from the saved manifest, including additions and removals. Reopen a project
 or use Inputs → Refresh file list after external edits. Settings, validator code and
 runtime freshness are not checked. Saved outcomes are not rewritten by this comparison.
+
+## Staged CSV uploads
+
+Browse CSV files stages multiple files for the selected assessment's top-level `inputs/`
+directory. Filenames must be simple names ending in lowercase `.csv`. Staging checks
+consistent row lengths and unique, non-empty column names, then displays filenames,
+dimensions and whether existing inputs will be replaced. It does not establish scientific
+validity; run OpenVQA validation after applying.
+
+Apply uploads explicitly writes the reviewed files. Applying is blocked during validation
+and rejects known concurrent edits before changing any selected file. Files save
+individually: a later failure identifies files already saved and leaves remaining files
+staged for review or retry. Discard, scope changes and session end clean up staged copies.
+Uploads do not create backups; download originals first if needed. Archive imports,
+directory uploads and undo/history are not implemented. Shiny's upload-size limit applies.

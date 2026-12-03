@@ -15,3 +15,4 @@
 ^\.lintr$
 ^app\.R$
 ^run_prod\.R$
+^\.openvqa-test-backend$

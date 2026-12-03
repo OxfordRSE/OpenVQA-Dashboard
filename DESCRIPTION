@@ -14,6 +14,7 @@ Imports:
     jsonvalidate,
     processx,
     shiny,
+    tools
 Suggests:
     lintr,
     pkgload,

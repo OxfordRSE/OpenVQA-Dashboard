@@ -114,3 +114,35 @@ an issue when applicable.
 [Integration decisions](dev/planning/integration-decisions.md) explain the design
 rationale and unresolved questions; keep phase status and acceptance criteria
 in the plan.
+
+## Report contract compatibility
+
+OpenVQA owns `schema/run-report.schema.json`; do not copy it into this package.
+The dashboard's supported report formats are listed in `check_validation_version()`.
+The current supported schema layout declares the same format in
+`definitions.commonReport.properties.report_version.const` and
+`definitions.collectionReport.properties.report_version.const`. A changed layout requires
+an explicit reader update. Schema titles and backend package versions are not compatibility
+signals.
+
+For local integration tests, set `OPENVQA_TEST_BACKEND` to an OpenVQA checkout, then run
+`Rscript -e 'testthat::test_local()'`. Tests default to a sibling `../OpenVQA` checkout.
+They copy its schema into disposable fake backends; only those temporary copies are edited.
+The backend's scientific scripts are not executed by these tests. A missing checkout is a
+setup error, rather than a silently skipped compatibility check.
+
+CI checks out OpenVQA revision `b4678f7320987f33664fcbfe83713e3fe2c1006d` and uses its
+schema on Linux, macOS and Windows. To update compatibility:
+
+1. Review OpenVQA's report-contract changes and update the CI revision pin deliberately.
+2. Update representative report fixtures and reader/rendering tests for affected behaviour.
+3. Add a new supported format only after its reader, rendering and lifecycle tests pass.
+4. Document supported/dropped formats in the configuration guide and PR description.
+
+Report format versions are independent of application releases. Breaking field/type,
+outcome or semantic changes require a new format version in OpenVQA. Additive changes may
+retain a version only when existing consumers remain compatible. Coordinate that policy
+in OpenVQA's contract documentation when making upstream changes. Do not broaden support
+through version ranges or by automatically trusting the latest backend schema. Older
+formats needing different schemas require backend-owned versioned schemas; historical
+schema selection is not currently implemented.

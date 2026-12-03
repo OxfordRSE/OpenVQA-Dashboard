@@ -1,4 +1,5 @@
 [project]
+# The tools namespace is supplied by R itself.
 name = "OpenVQA-Dashboard"
 r_version = "4.5"
 

@@ -1,6 +1,6 @@
 testthat::test_that("the homepage uses a bslib sidebar with source and version information", {
   html <- as.character(app_ui(NULL))
-  for (tab in c("Overview", "Validation")) {
+  for (tab in c("Overview", "Validation", "Activity")) {
     testthat::expect_match(html, paste0('data-value="', tab, '"'), fixed = TRUE)
   }
   testthat::expect_equal(lengths(regmatches(html, gregexpr('id="validation_controls"', html))), 1L)

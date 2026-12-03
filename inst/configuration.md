@@ -243,3 +243,6 @@ excluded and other immediate subdirectories are assessed, including those withou
 - **Unexpected theme:** check `theme_file` in the active profile and the URL's
   port. Restart after changing the theme. Unreadable files fail configuration
   checks; invalid brand YAML is reported when the interface renders.
+
+The Activity tab shows validation progress and captured stdout/stderr under Console output.
+Use it to diagnose backend execution or report errors.

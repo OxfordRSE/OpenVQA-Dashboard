@@ -88,3 +88,6 @@ or unrun stages stay visible.
 Only one run executes per browser session. Abrupt termination may leave a pending
 JSON or lock file in the source project. Project validation follows OpenVQA's normal
 discovery rules: `raw/` is excluded and other immediate subdirectories are assessed.
+
+The Activity tab shows validation progress and captured stdout/stderr under Console output.
+Use it to diagnose backend execution or report errors.

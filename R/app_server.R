@@ -335,6 +335,44 @@ app_server <- function(input, output, session) {
       expected = expected_assessments()
     )
   })
+  visible_validation <- shiny::reactive({
+    run <- validation_run()
+    project <- tryCatch(selected_project(), error = function(error) NULL)
+    if (is.null(run) || is.null(project) || !identical(project$path, run$source)) {
+      return(NULL)
+    }
+    run
+  })
+  output$validation_activity <- shiny::renderUI({
+    validation_state()
+    run <- visible_validation()
+    if (is.null(run)) {
+      return(shiny::p("No activity in this session."))
+    }
+    shiny::tagList(
+      shiny::tags$div(
+        class = "d-flex align-items-center gap-3 mb-3",
+        shiny::tags$strong(if (is.null(run$assessment)) "Project validation" else run$assessment),
+        shiny::tags$span(role = "status", run$message)
+      ),
+      if (!is.null(run$exit_status)) {
+        shiny::p(paste("Exit status:", run$exit_status), class = "small")
+      },
+      shiny::tags$details(
+        shiny::tags$summary("Console output"),
+        shiny::tags$h3("stdout", class = "h6 mt-3"), shiny::verbatimTextOutput("validation_stdout"),
+        shiny::tags$h3("stderr", class = "h6"), shiny::verbatimTextOutput("validation_stderr")
+      )
+    )
+  })
+  output$validation_stdout <- shiny::renderText({
+    validation_tick()
+    visible_validation()$stdout
+  })
+  output$validation_stderr <- shiny::renderText({
+    validation_tick()
+    visible_validation()$stderr
+  })
   output$validation_report <- shiny::downloadHandler(
     filename = function() "validation-report.json",
     contentType = "application/json",

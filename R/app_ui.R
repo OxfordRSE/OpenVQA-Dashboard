@@ -83,6 +83,7 @@ app_ui <- function(request, theme_file = NULL) {
             ),
             shiny::uiOutput("validation_results")
           ),
+          bslib::nav_panel("Activity", shiny::uiOutput("validation_activity")),
           footer = shiny::tags$div(role = "status", shiny::textOutput("assessment_status"))
         )
       )

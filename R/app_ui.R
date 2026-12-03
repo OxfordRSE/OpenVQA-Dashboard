@@ -97,6 +97,86 @@ app_ui <- function(request, theme_file = NULL) {
   )
 }
 
+#' Surface diagnostics independently of the collapsed full check tables.
+#' @param child One assessment report.
+#' @return Diagnostic tags, empty when there are no issues.
+#' @noRd
+validation_issues_ui <- function(child) {
+  issues <- unlist(lapply(child$validation$stages, function(stage) {
+    Filter(function(check) {
+      identical(check$status, "fail") ||
+        identical(check$severity, "warning")
+    }, stage$checks)
+  }), recursive = FALSE)
+  shiny::tagList(
+    if (!is.null(child$error)) {
+      shiny::tags$div(class = "alert alert-danger", role = "alert", child$error$message)
+    },
+    if (length(issues)) {
+      shiny::tags$section(
+        shiny::tags$h3("Warnings and errors", class = "h6"),
+        shiny::tags$ul(class = "list-unstyled", lapply(issues, function(check) {
+          error <- identical(check$status, "fail")
+          shiny::tags$li(
+            class = paste(
+              "border-start border-3 ps-3 py-1 mb-2",
+              if (error) "border-danger" else "border-warning"
+            ),
+            shiny::tags$strong(if (error) "Error: " else "Warning: "),
+            if (!is.null(check$file) && !startsWith(check$message, check$file)) {
+              shiny::tags$span(check$file, " — ")
+            },
+            check$message
+          )
+        }))
+      )
+    }
+  )
+}
+
+#' Keep long check IDs out of the message column and highlight non-blocking warnings.
+#' @param checks Backend check records for one stage.
+#' @return Responsive check table, or NULL for an empty stage.
+#' @noRd
+validation_checks_ui <- function(checks) {
+  if (!length(checks)) {
+    return(NULL)
+  }
+  shiny::tags$div(class = "table-responsive", shiny::tags$table(
+    class = "table table-sm align-top",
+    # Fixed geometry prevents disclosure contents from changing neighbouring column widths.
+    style = "table-layout: fixed; width: 100%; min-width: 48rem;",
+    shiny::tags$colgroup(lapply(c(10, 40, 20, 30), function(width) {
+      shiny::tags$col(style = paste0("width: ", width, "%;"))
+    })),
+    shiny::tags$thead(shiny::tags$tr(lapply(
+      c("Result", "Message", "File", "Details"),
+      function(label) shiny::tags$th(scope = "col", label)
+    ))),
+    shiny::tags$tbody(lapply(checks, function(check) {
+      error <- identical(check$status, "fail")
+      warning <- identical(check$severity, "warning")
+      shiny::tags$tr(
+        class = if (error) "table-danger" else if (warning) "table-warning" else "table-success",
+        shiny::tags$td(
+          class = "text-nowrap",
+          if (error) "Error" else if (warning) "Warning" else "Passed"
+        ),
+        shiny::tags$td(class = "text-break", check$message),
+        shiny::tags$td(class = "text-break", check$file),
+        shiny::tags$td(shiny::tags$details(
+          shiny::tags$summary("Details", class = "text-nowrap"),
+          shiny::tags$code(class = "text-body text-break", check$check_id),
+          if (!is.null(check$details)) shiny::p(check$details, class = "mb-0 text-break"),
+          if (!is.null(check$extra_columns)) {
+            shiny::p("Extra columns: ", check$extra_columns, class = "mb-0 text-break")
+          }
+        ))
+      )
+    }))
+  ))
+}
+
 #' Render catalogue entries as accessible square cards in a responsive bslib grid.
 #'
 #' @param projects Server-owned project entries from discover_projects().
@@ -147,4 +227,54 @@ project_cards <- function(projects) {
     width = "220px", heights_equal = "row", fill = FALSE, fillable = FALSE,
     class = "project-grid"
   )))
+}
+
+validation_time <- function(value) {
+  if (is.null(value)) {
+    return("\u2014")
+  }
+  format(as.POSIXct(value, format = "%Y-%m-%dT%H:%M:%OS", tz = "UTC"),
+    "%d %b %Y, %H:%M UTC",
+    tz = "UTC"
+  )
+}
+
+#' Pair a framework status dot/spinner with an accessible description.
+#' @param status Validation status key.
+#' @param show_label Whether to display the description alongside the indicator.
+#' @param operation Operation named in the accessible description and tooltip.
+#' @return Tags using Bootstrap colours and its reduced-motion-aware spinner.
+#' @noRd
+validation_indicator <- function(status, show_label = TRUE, operation = "Validation") {
+  label <- switch(status,
+    success = "Passed",
+    warning = "Passed with warnings",
+    invalid_data = "Invalid data",
+    execution_error = "Error",
+    running = "Validating",
+    partial = "Partly validated",
+    unavailable = "Not available",
+    "Not validated"
+  )
+  colour <- switch(status,
+    success = "success",
+    warning = "warning",
+    partial = "warning",
+    invalid_data = "danger",
+    execution_error = "danger",
+    running = "primary",
+    "body-tertiary"
+  )
+  shiny::tags$span(
+    class = "d-inline-flex align-items-center gap-2",
+    title = paste(operation, label, sep = ": "),
+    shiny::tags$span(
+      class = paste0(
+        if (status == "running") "spinner-border spinner-border-sm " else "",
+        "text-", colour
+      ),
+      "aria-hidden" = "true", if (status != "running") "\u25cf"
+    ),
+    shiny::tags$span(class = if (!show_label) "visually-hidden", label)
+  )
 }

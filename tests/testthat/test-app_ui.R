@@ -60,3 +60,28 @@ testthat::test_that("two projects with two and four assessments produce two proj
   testthat::expect_match(html, "Select project vqa-demo2-min with 4 assessments", fixed = TRUE)
   testthat::expect_length(gregexpr('aria-label="Select project ', html, fixed = TRUE)[[1]], 2L)
 })
+
+testthat::test_that("diagnostic components escape messages and preserve table geometry", {
+  report <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "success.json"))
+  child <- report$validation$assessments[[1]]
+  check <- child$validation$stages[[1]]$checks[[1]]
+  check$severity <- "warning"
+  check$message <- "<warning detail>"
+  child$validation$stages[[1]]$checks <- list(check)
+  html <- as.character(shiny::tagList(
+    validation_issues_ui(child), validation_checks_ui(list(check))
+  ))
+  testthat::expect_match(html, "Warnings and errors", fixed = TRUE)
+  testthat::expect_match(html, "&lt;warning detail&gt;", fixed = TRUE)
+  testthat::expect_match(html, 'class="table-warning"', fixed = TRUE)
+  testthat::expect_match(html, "table-layout: fixed", fixed = TRUE)
+  testthat::expect_match(html, "<colgroup>", fixed = TRUE)
+  check$status <- "fail"
+  check$severity <- "error"
+  testthat::expect_match(as.character(validation_checks_ui(list(check))),
+    'class="table-danger"',
+    fixed = TRUE
+  )
+  testthat::expect_match(as.character(validation_indicator("not_validated")), "Not validated")
+  testthat::expect_match(as.character(validation_indicator("invalid_data")), "text-danger")
+})

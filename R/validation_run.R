@@ -328,3 +328,47 @@ cleanup_validation_run <- function(run) {
   }
   invisible(NULL)
 }
+
+#' Summarise stored outcomes without claiming freshness of current source files.
+#' @param report A checked run/collection, or NULL.
+#' @param assessments Expected assessment names, including any without saved evidence.
+#' @return One status key for the requested scope; warnings remain non-blocking.
+#' @noRd
+validation_status <- function(report, assessments = NULL) {
+  if (is.null(report)) {
+    return("not_validated")
+  }
+  children <- validation_assessments(report)
+  if (is.null(assessments)) assessments <- names(children)
+  if (!is.null(report$error)) {
+    return("execution_error")
+  }
+  if (!length(assessments)) {
+    return("not_validated")
+  }
+  statuses <- vapply(assessments, function(name) {
+    child <- children[[name]]
+    if (is.null(child)) {
+      return("not_validated")
+    }
+    if (child$outcome != "success") {
+      return(child$outcome)
+    }
+    warning <- any(vapply(child$validation$stages, function(stage) {
+      any(vapply(stage$checks, function(check) identical(check$severity, "warning"), logical(1)))
+    }, logical(1)))
+    if (warning) "warning" else "success"
+  }, character(1))
+  for (status in c("execution_error", "invalid_data")) {
+    if (status %in% statuses) {
+      return(status)
+    }
+  }
+  if (all(statuses == "not_validated")) {
+    return("not_validated")
+  }
+  if ("not_validated" %in% statuses) {
+    return("partial")
+  }
+  if ("warning" %in% statuses) "warning" else "success"
+}

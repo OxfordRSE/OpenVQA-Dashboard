@@ -181,3 +181,16 @@ testthat::test_that("report symlinks are refused without changing their targets"
   testthat::expect_error(start_validation_run(local_validation_backend(), project), "symbolic link")
   testthat::expect_equal(readLines(target), "unrelated file")
 })
+
+testthat::test_that("stored statuses distinguish warnings incomplete coverage and unrun stages", {
+  report <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "success.json"))
+  testthat::expect_equal(validation_status(report, "assessment"), "success")
+  testthat::expect_equal(validation_status(report, c("assessment", "missing")), "partial")
+  testthat::expect_equal(validation_status(report, "missing"), "not_validated")
+  report$validation$assessments[[1]]$validation$stages[[1]]$checks[[1]]$severity <- "warning"
+  testthat::expect_equal(validation_status(report, "assessment"), "warning")
+  invalid <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "invalid.json"))
+  testthat::expect_match(as.character(validation_indicator("running")), "spinner-border",
+    fixed = TRUE
+  )
+})

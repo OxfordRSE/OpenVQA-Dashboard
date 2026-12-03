@@ -85,3 +85,29 @@ testthat::test_that("diagnostic components escape messages and preserve table ge
   testthat::expect_match(as.character(validation_indicator("not_validated")), "Not validated")
   testthat::expect_match(as.character(validation_indicator("invalid_data")), "text-danger")
 })
+
+testthat::test_that("validation diagnostics are explicit and check rows carry semantic colours", {
+  report <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "success.json"))
+  child <- report$validation$assessments[[1]]
+  check <- child$validation$stages[[1]]$checks[[1]]
+  check$severity <- "warning"
+  check$message <- "<warning detail>"
+  child$validation$stages[[1]]$checks <- list(check)
+  report$validation$assessments[[1]] <- child
+  html <- as.character(validation_report_ui(report, "assessment"))
+  testthat::expect_match(html, "Warnings and errors", fixed = TRUE)
+  testthat::expect_match(html, "Warning: ", fixed = TRUE)
+  testthat::expect_match(html, "&lt;warning detail&gt;", fixed = TRUE)
+  testthat::expect_match(html, 'class="table-warning"', fixed = TRUE)
+  testthat::expect_false(grepl('data-value="assessment"', html, fixed = TRUE))
+  project_html <- as.character(validation_report_ui(report))
+  testthat::expect_match(project_html, 'data-value="assessment"', fixed = TRUE)
+  testthat::expect_match(html, "table-layout: fixed", fixed = TRUE)
+  testthat::expect_match(html, "<colgroup>", fixed = TRUE)
+  check$status <- "fail"
+  check$severity <- "error"
+  testthat::expect_match(as.character(validation_checks_ui(list(check))),
+    'class="table-danger"',
+    fixed = TRUE
+  )
+})

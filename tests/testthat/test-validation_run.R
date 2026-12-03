@@ -190,7 +190,15 @@ testthat::test_that("stored statuses distinguish warnings incomplete coverage an
   report$validation$assessments[[1]]$validation$stages[[1]]$checks[[1]]$severity <- "warning"
   testthat::expect_equal(validation_status(report, "assessment"), "warning")
   invalid <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "invalid.json"))
+  testthat::expect_match(as.character(validation_report_ui(invalid)), "skipped", fixed = TRUE)
+  mixed <- jsonlite::read_json(testthat::test_path("fixtures", "run-reports", "mixed.json"))
+  testthat::expect_match(as.character(validation_report_ui(mixed)), "not_run", fixed = TRUE)
+  testthat::expect_equal(validation_status(mixed), "execution_error")
   testthat::expect_match(as.character(validation_indicator("running")), "spinner-border",
+    fixed = TRUE
+  )
+  testthat::expect_match(as.character(validation_report_ui(report, expected = "missing")),
+    "Not validated yet",
     fixed = TRUE
   )
 })

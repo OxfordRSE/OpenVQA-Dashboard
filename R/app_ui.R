@@ -97,6 +97,74 @@ app_ui <- function(request, theme_file = NULL) {
   )
 }
 
+#' Render grouped backend evidence, keeping skipped checks and missing coverage visible.
+#' @param report A checked version-0.1 run report.
+#' @param assessment Optional assessment name; its report is displayed without an outer accordion.
+#' @param expected Expected assessment names, including any without saved evidence.
+#' @return Escaped Shiny tags; no scientific conclusions are derived from log text.
+#' @noRd
+validation_report_ui <- function(report, assessment = NULL, expected = NULL) {
+  children <- validation_assessments(report)
+  selected <- unique(c(
+    expected,
+    unlist(report$scope$assessments, use.names = FALSE), names(children)
+  ))
+  if (!is.null(assessment)) selected <- assessment
+  panels <- lapply(selected, function(name) {
+    child <- children[[name]]
+    body <- if (is.null(child)) {
+      shiny::p("Not validated yet. Run validation to see checks.", class = "mb-0")
+    } else {
+      shiny::tagList(
+        shiny::p(validation_time(child$ended_at), class = "small mb-3"),
+        validation_issues_ui(child),
+        do.call(bslib::accordion, c(lapply(child$validation$stages, function(stage) {
+          warnings <- sum(vapply(stage$checks, function(check) {
+            identical(check$severity, "warning")
+          }, logical(1)))
+          title <- paste(if (stage$stage == "crossfile") "Cross-file" else "Schema",
+            stage$status,
+            sep = " · "
+          )
+          if (warnings) title <- paste(title, paste(warnings, "warnings"), sep = " · ")
+          bslib::accordion_panel(title,
+            if (!is.null(stage$reason)) shiny::p(stage$reason),
+            validation_checks_ui(stage$checks),
+            value = stage$stage
+          )
+        }), list(open = FALSE)))
+      )
+    }
+    if (is.null(assessment)) {
+      bslib::accordion_panel(
+        shiny::tags$span(
+          class = "d-flex align-items-center gap-3 flex-wrap",
+          shiny::tags$span(name),
+          validation_indicator(validation_status(report, name))
+        ),
+        body,
+        value = name
+      )
+    } else {
+      body
+    }
+  })
+  shiny::tagList(
+    if (!is.null(report$error)) {
+      shiny::p(paste(report$error$stage, report$error$message, sep = ": "), class = "text-danger")
+    },
+    if (!is.null(report$settings$warning)) shiny::p(report$settings$warning),
+    if (is.null(report) && is.null(assessment)) {
+      shiny::p("No saved validation report. Run validation to check these inputs.")
+    },
+    if (is.null(assessment) && length(panels)) {
+      do.call(bslib::accordion, c(panels, list(open = FALSE)))
+    } else {
+      panels
+    }
+  )
+}
+
 #' Surface diagnostics independently of the collapsed full check tables.
 #' @param child One assessment report.
 #' @return Diagnostic tags, empty when there are no issues.

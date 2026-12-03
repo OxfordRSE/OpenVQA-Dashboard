@@ -15,6 +15,7 @@ testthat::test_that("server status and selection validation use configured catal
     testthat::expect_null(selected_assessment())
     testthat::expect_match(output$project_navigation$html, "Back to projects", fixed = TRUE)
     testthat::expect_match(output$project_navigation$html, "earlier", fixed = TRUE)
+    testthat::expect_match(output$project_settings_control$html, "Project settings", fixed = TRUE)
     testthat::expect_match(output$project_navigation$html, "same", fixed = TRUE)
     testthat::expect_equal(output$assessment_title, "a_project")
     testthat::expect_equal(output$assessment_status, "")
@@ -179,5 +180,27 @@ testthat::test_that("project overview clears an assessment without leaving its p
     }
     session$setInputs(project_1_assessment = "assessment_2")
     testthat::expect_equal(output$assessment_title, "a_project - same")
+  })
+})
+
+testthat::test_that("project settings is scoped to a selected project and opens its placeholder", {
+  root <- local_project_collection()
+  modal <- new.env()
+  shiny::testServer(app_server, {
+    shiny::shinyOptions(golem_options = list(projects_dir = root))
+    session$flushReact()
+    testthat::expect_null(output$project_settings_control)
+    session$sendModal <- function(type, message) {
+      modal$type <- type
+      modal$message <- message
+    }
+    session$setInputs(project_1 = 1)
+    session$setInputs(project_settings = 1)
+    testthat::expect_equal(modal$type, "show")
+    testthat::expect_match(paste(unlist(modal$message), collapse = " "), "params.yaml",
+      fixed = TRUE
+    )
+    session$setInputs(back_to_projects = 1)
+    testthat::expect_null(output$project_settings_control)
   })
 })

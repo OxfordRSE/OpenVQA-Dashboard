@@ -1,6 +1,6 @@
 testthat::test_that("the homepage uses a bslib sidebar with source and version information", {
   html <- as.character(app_ui(NULL))
-  for (tab in c("Overview", "Inputs", "Validation", "Activity")) {
+  for (tab in c("Overview", "Inputs", "Validation", "Analysis", "Results", "Figures", "Activity")) {
     testthat::expect_match(html, paste0('data-value="', tab, '"'), fixed = TRUE)
   }
   testthat::expect_equal(lengths(regmatches(html, gregexpr('id="validation_controls"', html))), 1L)
@@ -14,6 +14,10 @@ testthat::test_that("the homepage uses a bslib sidebar with source and version i
   validation_controls <- htmltools::tagQuery(panel("Validation"))$
     find("#validation_controls")$selectedTags()
   testthat::expect_length(validation_controls, 1L)
+  testthat::expect_match(html, 'id="project_settings_control"', fixed = TRUE)
+  for (tab in c("Analysis", "Results", "Figures")) {
+    testthat::expect_match(as.character(panel(tab)), "future update", fixed = TRUE)
+  }
 
   testthat::expect_match(html, "bslib-page-sidebar", fixed = TRUE)
   testthat::expect_match(html, "Project source", fixed = TRUE)

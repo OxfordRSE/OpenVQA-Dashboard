@@ -293,6 +293,21 @@ app_server <- function(input, output, session) {
   })
   session$onSessionEnded(function() cleanup_validation_run(shiny::isolate(validation_run())))
 
+  output$project_settings_control <- shiny::renderUI({
+    if (is.null(selected_project_id())) {
+      return(NULL)
+    }
+    shiny::actionButton("project_settings", "Project settings", class = "btn-primary")
+  })
+  shiny::observeEvent(input$project_settings, {
+    shiny::req(selected_project_id())
+    shiny::showModal(shiny::modalDialog(
+      title = "Project settings",
+      "Project settings from params.yaml will be available here in a future update.",
+      easyClose = TRUE, footer = shiny::modalButton("Close")
+    ))
+  })
+
   output$validation_controls <- shiny::renderUI({
     run <- active_validation()
     if (!is.null(run)) {

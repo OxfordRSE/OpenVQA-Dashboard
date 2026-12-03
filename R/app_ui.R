@@ -54,7 +54,8 @@ app_ui <- function(request, theme_file = NULL) {
     "))),
     shiny::tags$div(
       class = "d-flex align-items-center justify-content-between flex-wrap gap-3",
-      shiny::tags$h1(shiny::textOutput("assessment_title", inline = TRUE), class = "h3 mb-0")
+      shiny::tags$h1(shiny::textOutput("assessment_title", inline = TRUE), class = "h3 mb-0"),
+      shiny::uiOutput("project_settings_control")
     ),
     # Hidden navigation needs fill roles on its containers to retain the full-height workspace.
     bslib::navset_hidden(
@@ -83,6 +84,18 @@ app_ui <- function(request, theme_file = NULL) {
               )
             ),
             shiny::uiOutput("validation_results")
+          ),
+          bslib::nav_panel(
+            "Analysis",
+            shiny::p("Run and monitor OpenVQA analyses here in a future update.")
+          ),
+          bslib::nav_panel(
+            "Results",
+            shiny::p("Browse and download output CSV and Excel files here in a future update.")
+          ),
+          bslib::nav_panel(
+            "Figures",
+            shiny::p("Create interactive Plotly figures and download them here in a future update.")
           ),
           bslib::nav_panel("Activity", shiny::uiOutput("validation_activity")),
           footer = shiny::tags$div(role = "status", shiny::textOutput("assessment_status"))

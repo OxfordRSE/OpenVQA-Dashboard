@@ -281,3 +281,10 @@ individually: a later failure identifies files already saved and leaves remainin
 staged for review or retry. Discard, scope changes and session end clean up staged copies.
 Uploads do not create backups; download originals first if needed. Archive imports,
 directory uploads and undo/history are not implemented. Shiny's upload-size limit applies.
+
+## Workspace navigation and planned tools
+
+Project settings opens a placeholder for the project's `params.yaml` editor.
+Analysis, Results and Figures tabs contain one-line hints for future analysis execution,
+CSV/Excel output browsing and interactive Plotly figures/downloads. These features are
+not implemented yet.

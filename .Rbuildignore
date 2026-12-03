@@ -13,3 +13,6 @@
 ^\.github$
 ^\.pre-commit-config\.yaml$
 ^\.lintr$
+^app\.R$
+^run_prod\.R$
+^\.openvqa-test-backend$

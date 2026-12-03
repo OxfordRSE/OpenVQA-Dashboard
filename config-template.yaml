@@ -1,5 +1,6 @@
 # Copy this file to config.yaml and edit your installation paths.
-# Profiles inherit from default; select one with R_CONFIG_ACTIVE.
+# Profiles inherit from default. Launchers select development or production automatically.
+# Other launch methods can select a profile with R_CONFIG_ACTIVE.
 default:
   # Relative paths resolve from this settings file's directory.
   openvqa_dir: null
@@ -8,6 +9,8 @@ default:
 
 # Example installation paths: replace these for your machine or server.
 development:
+  shiny:
+    autoreload: true # Reload browser sessions when development files change.
   openvqa_dir: "../OpenVQA"
   projects_dir: "../OpenVQA/data"
 

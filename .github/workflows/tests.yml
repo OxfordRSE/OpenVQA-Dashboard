@@ -48,8 +48,19 @@ jobs:
       - name: Set up R environment
         uses: ./.github/actions/setup-r-environment
 
+      # Update this pin only after checking the report reader and rendering fixtures.
+      - name: Check out the supported OpenVQA contract
+        uses: actions/checkout@v6
+        with:
+          repository: OxfordRSE/OpenVQA
+          ref: b4678f7320987f33664fcbfe83713e3fe2c1006d
+          path: .openvqa-test-backend
+          persist-credentials: false
+
       - name: Run testthat suite
         shell: Rscript {0}
+        env:
+          OPENVQA_TEST_BACKEND: ${{ github.workspace }}/.openvqa-test-backend
         run: |
           project_library <- normalizePath(
             system2("rv", "library", stdout = TRUE),

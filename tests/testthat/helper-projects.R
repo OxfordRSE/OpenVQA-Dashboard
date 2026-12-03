@@ -31,9 +31,46 @@ local_backend <- function(envir = parent.frame()) {
   root
 }
 
-local_directory_link <- function(target, link) {
+local_directory_link <- function(target, link, envir = parent.frame()) {
   # Windows runners may lack symlink privileges; skip only the cases that require them.
-  created <- suppressWarnings(file.symlink(target, link))
-  testthat::skip_if_not(created, "Directory symlinks are unavailable on this platform")
+  created <- tryCatch(
+    {
+      fs::link_create(target, link)
+      TRUE
+    },
+    error = function(error) FALSE
+  )
+  testthat::skip_if_not(created, "Symbolic links are unavailable on this platform")
+  # Remove links before withr deletes their parent directories, including Windows junctions.
+  withr::defer(if (fs::is_link(link)) fs::link_delete(link), envir = envir)
+  testthat::expect_true(unname(fs::is_link(link)))
   invisible(link)
+}
+
+local_validation_backend <- function(mode = "success", envir = parent.frame()) {
+  backend <- local_backend(envir)
+  upstream <- Sys.getenv("OPENVQA_TEST_BACKEND",
+    unset = testthat::test_path("..", "..", "..", "OpenVQA")
+  )
+  schema <- file.path(upstream, "schema", "run-report.schema.json")
+  if (!file.exists(schema)) {
+    stop("Set OPENVQA_TEST_BACKEND to an OpenVQA checkout containing the report schema.")
+  }
+  dir.create(file.path(backend, "schema"))
+  stopifnot(file.copy(schema, file.path(backend, "schema", "run-report.schema.json")))
+  file.copy(testthat::test_path("fixtures", "validate.R"), file.path(backend, "validate.R"),
+    overwrite = TRUE
+  )
+  for (template in c("success", "invalid", "error")) {
+    file.copy(
+      testthat::test_path("fixtures", "run-reports", paste0(template, ".json")),
+      file.path(backend, paste0("report-", template, ".json"))
+    )
+  }
+  writeLines(mode, file.path(backend, "mode"))
+  writeLines(c(
+    paste0(".libPaths(", deparse(dirname(find.package("jsonlite"))), ")"),
+    'Sys.setenv(OPENVQA_FIXTURE_STARTUP = "activated", R_LIBS_USER = "backend-library")'
+  ), file.path(backend, ".Rprofile"))
+  backend
 }

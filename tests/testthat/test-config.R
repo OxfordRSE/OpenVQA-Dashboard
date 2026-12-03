@@ -160,3 +160,18 @@ testthat::test_that("absolute paths, home expansion and profile null overrides a
   testthat::expect_null(settings$projects_dir)
   testthat::expect_null(settings$openvqa_dir)
 })
+
+testthat::test_that("autoreload is development-only and requires a boolean", {
+  path <- local_config_file()
+  writeLines(c("default: {}", "development:", "  shiny:", "    autoreload: true"), path)
+  testthat::expect_false(read_app_config(path)$shiny$autoreload)
+  withr::local_envvar(R_CONFIG_ACTIVE = "development")
+  testthat::expect_true(read_app_config(path)$shiny$autoreload)
+  testthat::expect_false(read_app_config(path, options = list(autoreload = FALSE))$shiny$autoreload)
+  for (invalid in list(NULL, NA, "true", 1, c(TRUE, FALSE))) {
+    testthat::expect_error(
+      read_app_config(path, options = list(autoreload = invalid)),
+      "Shiny autoreload"
+    )
+  }
+})

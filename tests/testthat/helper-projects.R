@@ -31,10 +31,19 @@ local_backend <- function(envir = parent.frame()) {
   root
 }
 
-local_directory_link <- function(target, link) {
+local_directory_link <- function(target, link, envir = parent.frame()) {
   # Windows runners may lack symlink privileges; skip only the cases that require them.
-  created <- suppressWarnings(file.symlink(target, link))
-  testthat::skip_if_not(created, "Directory symlinks are unavailable on this platform")
+  created <- tryCatch(
+    {
+      fs::link_create(target, link)
+      TRUE
+    },
+    error = function(error) FALSE
+  )
+  testthat::skip_if_not(created, "Symbolic links are unavailable on this platform")
+  # Remove links before withr deletes their parent directories, including Windows junctions.
+  withr::defer(if (fs::is_link(link)) fs::link_delete(link), envir = envir)
+  testthat::expect_true(unname(fs::is_link(link)))
   invisible(link)
 }
 

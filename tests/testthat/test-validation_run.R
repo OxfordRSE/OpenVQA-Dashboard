@@ -177,8 +177,15 @@ testthat::test_that("report symlinks are refused without changing their targets"
   project <- local_validation_project()
   target <- withr::local_tempfile()
   writeLines("unrelated file", target)
-  local_directory_link(target, validation_report_path(project$path))
-  testthat::expect_error(start_validation_run(local_validation_backend(), project), "symbolic link")
+  path <- validation_report_path(project$path)
+  local_directory_link(target, path)
+  testthat::expect_error(validation_report_bytes(path), "symbolic link")
+  run <- NULL
+  withr::defer(cleanup_validation_run(run))
+  testthat::expect_error(
+    run <- start_validation_run(local_validation_backend(), project),
+    "symbolic link"
+  )
   testthat::expect_equal(readLines(target), "unrelated file")
 })
 

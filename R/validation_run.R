@@ -72,8 +72,8 @@ validation_assessments <- function(report) {
 #' @return Raw bytes, or NULL for a missing report. Stops on an unsafe/unreadable path.
 #' @noRd
 validation_report_bytes <- function(path) {
-  link <- Sys.readlink(path)
-  if ((!is.na(link) && nzchar(link)) || dir.exists(path)) {
+  # Base Sys.readlink() cannot identify Windows file symlinks.
+  if (fs::is_link(path) || dir.exists(path)) {
     stop("Report path must be a regular file, not a directory or symbolic link.", call. = FALSE)
   }
   if (!file.exists(path)) {

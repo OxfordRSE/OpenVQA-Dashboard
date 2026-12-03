@@ -31,4 +31,5 @@ dependencies = [
     "jsonvalidate",
     "htmltools",
     "watcher",
+    "fs",
 ]

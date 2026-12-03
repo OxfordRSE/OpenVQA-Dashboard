@@ -23,23 +23,35 @@ testthat::test_that("the directory entry point loads package code without Shiny 
     recursive = TRUE
   )
   writeLines(c("default:", "  theme_file: null"), file.path(app_dir, "config.yaml"))
+  withr::local_envvar(OPENVQA_LAUNCH_TEST = "inherited")
   script <- withr::local_tempfile(fileext = ".R")
   writeLines(c(
+    "message('Child R process started')",
+    "stopifnot(Sys.getenv('OPENVQA_LAUNCH_TEST') == 'inherited')",
     "options(sass.cache = FALSE)",
     "withCallingHandlers({",
+    "  loadNamespace('shiny')",
+    "  message('Shiny loaded')",
+    "  loadNamespace('pkgload')",
+    "  message('pkgload loaded; constructing directory app')",
     "  app <- shiny::shinyAppDir(commandArgs(trailingOnly = TRUE)[[1]])",
+    "  message('Directory app constructed')",
     "  stopifnot(inherits(app, 'shiny.appobj'), app$options$port == 8000)",
+    "  message('Directory app checks passed')",
     "}, warning = function(warning) stop(conditionMessage(warning)))"
   ), script)
   result <- processx::run(file.path(R.home("bin"), "Rscript"),
     c("--vanilla", script, app_dir),
+    # Replacing the environment drops R and runner settings needed by Windows dependencies.
     env = c(
+      "current",
       R_CONFIG_ACTIVE = "default",
       R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep)
     ),
-    error_on_status = FALSE
+    error_on_status = FALSE,
+    timeout = 60
   )
-  testthat::expect_equal(result$status, 0L, info = result$stderr)
+  testthat::expect_equal(result$status, 0L, info = paste(result$stdout, result$stderr))
 })
 
 testthat::test_that("development launcher chooses its profile and restores caller settings", {

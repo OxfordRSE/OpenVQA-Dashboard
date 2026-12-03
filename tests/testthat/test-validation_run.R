@@ -209,3 +209,15 @@ testthat::test_that("stored statuses distinguish warnings incomplete coverage an
     fixed = TRUE
   )
 })
+
+
+testthat::test_that("dangling report links are refused rather than treated as missing", {
+  project <- local_validation_project()
+  target <- withr::local_tempfile()
+  writeLines("temporary target", target)
+  path <- validation_report_path(project$path)
+  local_directory_link(target, path)
+  unlink(target)
+  testthat::expect_false(file.exists(target))
+  testthat::expect_error(validation_report_bytes(path), "symbolic link")
+})

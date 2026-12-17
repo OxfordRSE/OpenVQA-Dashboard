@@ -15,5 +15,5 @@ development:
   projects_dir: "../OpenVQA/data"
 
 production:
-  openvqa_dir: "/opt/OpenVQA"
-  projects_dir: "/srv/openvqa-projects"
+  openvqa_dir: "../OpenVQA"
+  projects_dir: "../OpenVQA/data"
